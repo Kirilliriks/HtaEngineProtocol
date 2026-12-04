@@ -1,0 +1,17 @@
+{
+  "name": "engine-protocol",
+  "version-string": "1.43.0",
+  "description": "EngineProtocol for Ex Machina / Hard Truck Apocalypse: engine events and extension loader",
+  "builtin-baseline": "469a0504e4a6ebf6173d1c0f51a7fa34c382fd43",
+  "dependencies": [
+    {
+      "name": "imgui",
+      "features": [
+        "dx9-binding"
+      ]
+    },
+    "pugixml",
+    "tomlplusplus",
+    "zydis"
+  ]
+}

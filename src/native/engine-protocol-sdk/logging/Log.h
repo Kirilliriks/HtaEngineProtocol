@@ -1,0 +1,43 @@
+// Log.h - the module's own log, a new file for every run of the game:
+// data\extensions\<name>\logs\<name>_<date>_<time>.log for an extension,
+// data\engine-protocol\logs\engine-protocol_<date>_<time>.log for engine-protocol.dll. Each DLL has
+// its own. Old files are kept.
+//
+//     Log::Write("player {} joined from {}", playerId, address.ToString());
+//
+// Every line can also go to a listener (the ImGui overlay shows the latest ones).
+
+#pragma once
+
+#include <filesystem>
+#include <format>
+#include <string_view>
+#include <utility>
+
+class Log
+{
+public:
+    Log() = delete;
+
+    // Starts a new file, <directory>\logs\<baseName>_YYYY-MM-DD_HH-MM-SS.log (a second run in the
+    // same second gets _2, _3, ...), so no run writes over another's; creates the folders. Its first
+    // line says when the run started and the process id.
+    static void Open(const std::filesystem::path& directory, std::string_view baseName);
+    static void Close();
+
+    // The open file; empty when none.
+    static std::filesystem::path GetFilePath();
+
+    // Called with each line as written to the file (with its time); nullptr for none. It may
+    // be called from any thread that logs.
+    using LineListener = void (*)(std::string_view line);
+    static void SetLineListener(LineListener listener);
+
+    template <typename... Arguments>
+    static void Write(std::format_string<Arguments...> format, Arguments&&... arguments)
+    {
+        WriteLine(std::format(format, std::forward<Arguments>(arguments)...));
+    }
+
+    static void WriteLine(std::string_view text);
+};

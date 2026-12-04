@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol: the frame around the key list (y: from its top) -->
+<Prefabs>
+	<Node
+		name="wndKeysFrame"
+		class="Wnd"
+		org="153.000 0.000 556.000 176.000"
+		style="768"
+		order="0"
+		id="0"
+		caption=""
+		tip=""
+		backimage=""
+		paneName="PaneFrameC"
+		scrollPaneName="Scroll1"
+		paneFlags="6"
+		wrap="2"
+		format="1"
+		font="0"
+		clientEdges="0.000 0.000 0.000 0.000"
+		wndColor="00000000"
+		textColor="ffffffff"
+		textColorDisabled="ff7f7f7f">
+		<Animations />
+	</Node>
+</Prefabs>

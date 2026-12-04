@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol's own texts in Russian (the ids of en.xml). -->
+<resource>
+    <string id="ep_Extensions" value="Расширения" />
+    <!-- no ep_ExtendedBy, ep_ExtendedByOne: the main menu's version line stays English (en.xml) -->
+    <string id="ep_Back" value="Назад" />
+</resource>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol: the keys of an extension's page (y: from its top): one line per key, "<what>: <key>".
+     Pick a line, then press the key (Esc: keep the old one); Apply saves, Default takes the
+     defaults, as the game's key bindings (bindkeysdlg.xml) -->
+<Prefabs>
+	<Node
+		name="lstKeys"
+		class="StringsListBoxWnd"
+		org="171.000 8.000 534.000 160.000"
+		style="12864"
+		order="0"
+		id="0"
+		caption=""
+		tip=""
+		backimage=""
+		paneName="defaultWnd"
+		scrollPaneName="Scroll1"
+		paneFlags="7"
+		wrap="2"
+		format="1"
+		font="1"
+		wndColor="00000000"
+		textColor="ff404040"
+		textColorDisabled="ff7f7f7f"
+		clientEdges="0.000 0.000 2.000 0.000">
+		<Animations />
+	</Node>
+</Prefabs>

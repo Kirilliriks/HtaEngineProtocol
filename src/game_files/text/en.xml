@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol's own texts in English (every id): the Options' Extensions tab, the main menu's version line.
+     The tab's other captions are the game's own ids of uiEditStrings.xml (^Apply^,
+     ^Default^, ^Options^), which the game loads at its start; its Back is ep_Back: the game's
+     own Back is in GameStrings.xml, loaded only with the first level. -->
+<resource>
+    <string id="ep_Extensions" value="Extensions" />
+    <!-- the main menu's version line, English in every language: no other file has these ids -->
+    <string id="ep_ExtendedBy" value="Extended by Engine-Protocol (%1s, %2s extensions)" />
+    <string id="ep_ExtendedByOne" value="Extended by Engine-Protocol (%1s, %2s extension)" />
+    <string id="ep_Back" value="Back" />
+</resource>

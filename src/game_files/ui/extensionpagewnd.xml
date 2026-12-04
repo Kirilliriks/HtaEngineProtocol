@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol: an extension's settings page (the "Extensions" tab): wndTitle gets the extension's title, the
+     settings are added as rows of the extensionsetting*.xml controls from y 205 (36 pixels
+     each), the keys as extensionkeylist.xml under them. Back: the list of extensions -->
+<Prefabs>
+	<Node
+		name="wndExtensionPage"
+		class="Wnd"
+		org="0.000 0.000 1024.000 768.000"
+		style="768"
+		id="0"
+		caption=""
+		tip=""
+		backimage=""
+		paneName="PaneGray3"
+		scrollPaneName="Scroll1"
+		paneFlags="0"
+		wrap="2"
+		format="1"
+		font="0"
+		clientEdges="0.000 0.000 0.000 0.000"
+		wndColor="00000000"
+		textColor="ffffffff"
+		textColorDisabled="ff7f7f7f"
+		order="-1">
+		<Node
+			name="wndLine1"
+			class="LineWnd"
+			org="137.000 187.000 586.000 2.000"
+			style="768"
+			order="0"
+			id="0"
+			caption=""
+			tip=""
+			backimage=""
+			paneName="PaneLineMenu"
+			scrollPaneName="Scroll1"
+			paneFlags="1"
+			wrap="2"
+			format="1"
+			font="0"
+			clientEdges="0.000 0.000 0.000 0.000"
+			wndColor="00000000"
+			textColor="ffffffff"
+			textColorDisabled="ff7f7f7f"
+			lineDirection="0">
+			<Animations />
+		</Node>
+		<Node
+			name="wndTitle"
+			class="Wnd"
+			org="137.000 137.000 586.000 50.000"
+			style="3904"
+			order="0"
+			id="0"
+			caption=""
+			tip=""
+			backimage=""
+			paneName="defaultWnd"
+			scrollPaneName="Scroll1"
+			paneFlags="7"
+			wrap="2"
+			format="1"
+			font="0"
+			clientEdges="0.000 0.000 0.000 0.000"
+			wndColor="00000000"
+			textColor="ff404040"
+			textColorDisabled="ff7f7f7f">
+			<Animations />
+		</Node>
+		<Node
+			name="btnBack"
+			class="ButtonWnd"
+			org="137.000 590.000 180.000 32.000"
+			style="265728"
+			order="0"
+			id="10920"
+			caption="^ep_Back^"
+			tip=""
+			backimage=""
+			paneName="PaneBtnGray1"
+			scrollPaneName="Scroll1"
+			paneFlags="7"
+			wrap="0"
+			format="0"
+			font="0"
+			clientEdges="0.000 0.000 0.000 0.000"
+			wndColor="00000000"
+			textColor="ff404040"
+			textColorDisabled="ff7f7f7f"
+			btnIsImaged="0">
+			<Animations />
+		</Node>
+		<Node
+			name="emboss_btnBack"
+			class="Wnd"
+			org="135.000 588.000 184.000 36.000"
+			style="768"
+			order="0"
+			id="0"
+			caption=""
+			tip=""
+			backimage=""
+			paneName="PaneEmboss"
+			scrollPaneName="Scroll1"
+			paneFlags="6"
+			wrap="2"
+			format="1"
+			font="0"
+			clientEdges="0.000 0.000 0.000 0.000"
+			wndColor="00000000"
+			textColor="ff404040"
+			textColorDisabled="ff7f7f7f">
+			<Animations />
+		</Node>
+		<Animations />
+	</Node>
+</Prefabs>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol: the "Extensions" tab button of the game's Options (OptionsWnd, data\if\dialogs\optionswnd.xml),
+     a copy of its tabBtnGame in the free place under it (Engine::OptionsWindow). While its tab is
+     selected it has the pane PaneBtnOptionsSel, as the game's tab buttons -->
+<Prefabs>
+	<Node
+		name="tabBtnExtensions"
+		class="ButtonWnd"
+		org="746.000 448.000 128.000 48.000"
+		style="265728"
+		order="0"
+		id="10901"
+		caption="^ep_Extensions^"
+		tip=""
+		backimage=""
+		paneName="PaneBtnOptionsUnsel"
+		scrollPaneName="Scroll1"
+		paneFlags="1"
+		wrap="0"
+		format="0"
+		font="0"
+		clientEdges="0.000 0.000 0.000 0.000"
+		wndColor="00000000"
+		textColor="ffeecc99"
+		textColorDisabled="ff7f7f7f"
+		btnIsImaged="0">
+		<Animations />
+	</Node>
+</Prefabs>

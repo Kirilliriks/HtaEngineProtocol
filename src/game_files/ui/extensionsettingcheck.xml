@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol: an on / off setting (a row; y: inside the row), as the game's checkAutoHelp -->
+<Prefabs>
+	<Node
+		name="checkSetting"
+		class="CheckWnd"
+		org="446.000 0.000 32.000 32.000"
+		style="262656"
+		order="0"
+		id="0"
+		caption=""
+		tip=""
+		backimage=""
+		paneName="PaneCheckGray"
+		scrollPaneName="Scroll1"
+		paneFlags="1"
+		wrap="2"
+		format="1"
+		font="0"
+		clientEdges="0.000 0.000 0.000 0.000"
+		wndColor="00000000"
+		textColor="ffffffff"
+		textColorDisabled="ff7f7f7f"
+		btnIsImaged="0">
+		<Animations />
+	</Node>
+</Prefabs>

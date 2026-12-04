@@ -1,0 +1,281 @@
+// EngineHooks.cpp
+
+#include "engine/EngineHooks.h"
+
+#include "engine/ApplicationHooks.h"
+#include "engine/ApplicationFocus.h"
+#include "engine/InfectionZoneHooks.h"
+#include "engine/BreakableObjectHooks.h"
+#include "engine/CinematicHooks.h"
+#include "engine/GameImpulseHooks.h"
+#include "engine/GunHooks.h"
+#include "engine/InputPlugin.h"
+#include "engine/ItemInfo.h"
+#include "engine/MapInfo.h"
+#include "engine/MapVisibility.h"
+#include "engine/Shots.h"
+#include "engine/NavPoints.h"
+#include "engine/NpcTalk.h"
+#include "engine/ObjContainerHooks.h"
+#include "engine/PhysicObjHooks.h"
+#include "engine/PlayerMoney.h"
+#include "engine/ScriptMessageBoxes.h"
+#include "engine/DynamicQuestHooks.h"
+#include "engine/Quests.h"
+#include "engine/Story.h"
+#include "engine/Radar.h"
+#include "engine/Radio.h"
+#include "engine/RelationshipHooks.h"
+#include "engine/Renderer.h"
+#include "engine/Inventory.h"
+#include "engine/RepositoryHooks.h"
+#include "engine/SavedGames.h"
+#include "engine/ServerHooks.h"
+#include "engine/TeamHooks.h"
+#include "engine/TownHooks.h"
+#include "engine/TriggerHooks.h"
+#include "engine/UserInterface.h"
+#include "engine/VehicleHooks.h"
+#include "engine/VehiclePartDamage.h"
+#include "engine/VehiclePartLoss.h"
+#include "engine/BarricadeHooks.h"
+#include "engine/StaticAutoGunHooks.h"
+#include "engine/WanderersManagerHooks.h"
+#include "engine/SettlementHooks.h"
+#include "engine/WeatherManagerHooks.h"
+#include "engine/WorkshopHooks.h"
+#include "engine/WorkshopService.h"
+
+#include <mutex>
+
+namespace Engine
+{
+    bool InstallHooks(EngineProtocolEventType eventType, std::string& errorMessage)
+    {
+        static std::mutex installMutex;  // listeners may be added from any thread
+        const std::lock_guard lock(installMutex);
+        switch (eventType)
+        {
+        case EngineProtocolEvent_Frame:
+            return ApplicationHooks::Install(errorMessage);
+        case EngineProtocolEvent_LevelLoaded:
+            return ServerHooks::Install(errorMessage);
+        case EngineProtocolEvent_LevelTick:
+            return ObjContainerHooks::InstallUpdate(errorMessage);
+        case EngineProtocolEvent_GameTimeChanged:
+            return ObjContainerHooks::InstallGameTime(errorMessage);
+        case EngineProtocolEvent_PassToMap:
+            return ObjContainerHooks::InstallPassToMap(errorMessage);
+        case EngineProtocolEvent_ObjectCreating:
+        case EngineProtocolEvent_ObjectCreated:
+        case EngineProtocolEvent_VehicleSpawned:
+            return ObjContainerHooks::InstallCreation(errorMessage);
+        case EngineProtocolEvent_VehicleRemoved:
+        case EngineProtocolEvent_ObjectRemoved:
+            return ObjContainerHooks::InstallRemoval(errorMessage);
+        case EngineProtocolEvent_ObjectParentChanged:
+            return ObjContainerHooks::InstallObjectParent(errorMessage);
+        case EngineProtocolEvent_TownArticleChanged:
+            return WorkshopHooks::InstallArticleChanges(errorMessage);
+        case EngineProtocolEvent_PhysicsObjectMoved:
+            return PhysicObjHooks::Install(errorMessage);
+        case EngineProtocolEvent_ScriptObjectPlaced:
+            return PhysicObjHooks::InstallScriptPlacement(errorMessage);
+        case EngineProtocolEvent_VehiclePartLost:
+            return VehiclePartLoss::Install(errorMessage);
+        case EngineProtocolEvent_VehiclePartHealthChanged:
+            return VehiclePartDamage::Install(errorMessage);
+        case EngineProtocolEvent_BreakableObjectState:
+            return BreakableObjectHooks::Install(errorMessage);
+        case EngineProtocolEvent_RadarChanged:
+            return Radar::Install(errorMessage);
+        case EngineProtocolEvent_RadioFirstSee:
+            return Radio::Install(errorMessage);
+        case EngineProtocolEvent_VehicleDestination:
+            return VehicleHooks::InstallDestination(errorMessage);
+        case EngineProtocolEvent_VehicleAiFire:
+            return VehicleHooks::InstallAiFire(errorMessage);
+        case EngineProtocolEvent_VehicleGetUnstuckAsked:
+            return VehicleHooks::InstallGetUnstuckAsked(errorMessage);
+        case EngineProtocolEvent_VehicleHeadlights:
+            return VehicleHooks::InstallHeadlights(errorMessage);
+        case EngineProtocolEvent_VehicleHorn:
+            return VehicleHooks::InstallHorn(errorMessage);
+        case EngineProtocolEvent_VehicleAimStarted:
+        case EngineProtocolEvent_VehicleAimStopped:
+            return VehicleHooks::InstallAim(errorMessage);
+        case EngineProtocolEvent_PlayerVehicleDestroyed:
+            return VehicleHooks::InstallDie(errorMessage);
+        case EngineProtocolEvent_VehicleDamage:
+        case EngineProtocolEvent_VehicleDamaged:
+            return VehicleHooks::InstallDamage(errorMessage);
+        case EngineProtocolEvent_VehicleHealthLost:
+            return VehiclePartLoss::InstallHealthLost(errorMessage);
+        case EngineProtocolEvent_VehicleWheelBroken:
+            return VehiclePartLoss::InstallWheelBreak(errorMessage);
+        case EngineProtocolEvent_VehicleDropChest:
+            return VehicleHooks::InstallDropChest(errorMessage);
+        case EngineProtocolEvent_VehicleCustomControl:
+            return VehicleHooks::InstallCustomControl(errorMessage);
+        case EngineProtocolEvent_VehicleAppearance:
+            return VehicleHooks::InstallAppearance(errorMessage);
+        case EngineProtocolEvent_RepositoryOverflow:
+            return RepositoryHooks::Install(errorMessage);
+        case EngineProtocolEvent_ObjectRepositoryChanged:
+            return RepositoryHooks::InstallParentChange(errorMessage);
+        case EngineProtocolEvent_RepositoryItemsChange:
+            return RepositoryHooks::InstallItemsChanges(errorMessage);
+        case EngineProtocolEvent_PlayerTakeChests:
+            return Inventory::Install(errorMessage);
+        case EngineProtocolEvent_InventoryWindow:
+            return Inventory::InstallWindow(errorMessage);
+        case EngineProtocolEvent_TownGate:
+            return TownHooks::InstallGate(errorMessage);
+        case EngineProtocolEvent_TownEntering:
+            return TownHooks::InstallEntering(errorMessage);
+        case EngineProtocolEvent_TownEntered:
+            return TownHooks::InstallEntered(errorMessage);
+        case EngineProtocolEvent_TownLeaving:
+            return TownHooks::InstallLeaving(errorMessage);
+        case EngineProtocolEvent_WorkshopService:
+            return WorkshopService::Install(errorMessage);
+        case EngineProtocolEvent_WorkshopTrade:
+            return WorkshopService::InstallTrade(errorMessage);
+        case EngineProtocolEvent_ItemDragged:
+            return Inventory::InstallItemDrag(errorMessage);
+        case EngineProtocolEvent_GunTarget:
+            return GunHooks::Install(errorMessage);
+        case EngineProtocolEvent_GunReload:
+            return GunHooks::InstallReload(errorMessage);
+        case EngineProtocolEvent_GunFiringStarted:
+            return GunHooks::InstallFiring(errorMessage);
+        case EngineProtocolEvent_GunFireOrder:
+            return GunHooks::InstallFireOrders(errorMessage);
+        case EngineProtocolEvent_ApplicationFocus:
+            return ApplicationFocus::Install(errorMessage);
+        case EngineProtocolEvent_GamePause:
+            return ApplicationHooks::InstallPauseEvents(errorMessage);
+        case EngineProtocolEvent_UserNavPoint:
+            return NavPoints::Install(errorMessage);
+        case EngineProtocolEvent_MapCellOpened:
+            return MapVisibility::Install(errorMessage);
+        case EngineProtocolEvent_TownPricesRecorded:
+            return MapInfo::InstallPricesRecorded(errorMessage);
+        case EngineProtocolEvent_GunShot:
+        case EngineProtocolEvent_GunShotResolved:
+            return Shots::Install(errorMessage);
+        case EngineProtocolEvent_BarricadeRoll:
+            return BarricadeHooks::Install(errorMessage);
+        case EngineProtocolEvent_StaticAutoGunDamage:
+            return StaticAutoGunHooks::InstallDamage(errorMessage);
+        case EngineProtocolEvent_StaticAutoGunDestroyed:
+            return StaticAutoGunHooks::InstallDie(errorMessage);
+        case EngineProtocolEvent_InfectionZoneUpdate:
+            return InfectionZoneHooks::Install(errorMessage);
+        case EngineProtocolEvent_TeamDecisionStep:
+            return TeamHooks::Install(errorMessage);
+        case EngineProtocolEvent_TriggerScript:
+        case EngineProtocolEvent_TriggerScriptFinished:
+            return TriggerHooks::Install(errorMessage);
+        case EngineProtocolEvent_TriggerActivation:
+            return TriggerHooks::InstallActivation(errorMessage);
+        case EngineProtocolEvent_ScriptCinematic:
+            return CinematicHooks::InstallScriptCalls(errorMessage);
+        case EngineProtocolEvent_WandererSpawn:
+            return WanderersManagerHooks::Install(errorMessage);
+        case EngineProtocolEvent_SettlementVehicleSpawn:
+            return SettlementHooks::Install(errorMessage);
+        case EngineProtocolEvent_RenderPresent:
+        case EngineProtocolEvent_RenderReset:
+            return Renderer::Install(errorMessage);
+        case EngineProtocolEvent_WindowCreated:
+            return UserInterface::InstallCreation(errorMessage);
+        case EngineProtocolEvent_WindowCommand:
+            return UserInterface::InstallCommands(errorMessage);
+        case EngineProtocolEvent_GameSaving:
+        case EngineProtocolEvent_GameSaved:
+            return SavedGames::InstallSaving(errorMessage);
+        case EngineProtocolEvent_GameLoading:
+            return SavedGames::InstallLoading(errorMessage);
+        case EngineProtocolEvent_SaveGameRequest:
+            return SavedGames::InstallSaveRequests(errorMessage);
+        case EngineProtocolEvent_LoadGameRequest:
+            return SavedGames::InstallLoadRequests(errorMessage);
+        case EngineProtocolEvent_MouseInput:
+            return InputPlugin::Install(errorMessage);
+        case EngineProtocolEvent_KeyboardInput:
+            return GameImpulseHooks::Install(errorMessage);
+        case EngineProtocolEvent_WeatherApplied:
+            return WeatherManagerHooks::Install(errorMessage);
+        case EngineProtocolEvent_QuestStateChanged:
+            return Quests::Install(errorMessage);
+        case EngineProtocolEvent_QuestChange:
+            return Quests::InstallChanges(errorMessage);
+        case EngineProtocolEvent_QuestScript:
+            return Quests::InstallScripts(errorMessage);
+        case EngineProtocolEvent_QuestItemChange:
+            return Story::InstallQuestItems(errorMessage);
+        case EngineProtocolEvent_NpcSpokenCountChanged:
+            return Story::InstallSpokenCounts(errorMessage);
+        case EngineProtocolEvent_TriggerVariableChanged:
+            return Story::InstallVariables(errorMessage);
+        case EngineProtocolEvent_MapKnowledgeAdded:
+            return Story::InstallMapKnowledge(errorMessage);
+        case EngineProtocolEvent_JournalEntry:
+            return Story::InstallJournal(errorMessage);
+        case EngineProtocolEvent_ToleranceChange:
+            return RelationshipHooks::InstallChanges(errorMessage);
+        case EngineProtocolEvent_NpcTalkStart:
+        case EngineProtocolEvent_NpcTalkEnd:
+            return NpcTalk::Install(errorMessage);
+        case EngineProtocolEvent_DialogReply:
+            return NpcTalk::InstallReplies(errorMessage);
+        case EngineProtocolEvent_DialogPick:
+            return NpcTalk::InstallPicks(errorMessage);
+        case EngineProtocolEvent_DialogMessageChanged:
+            return NpcTalk::InstallMessages(errorMessage);
+        case EngineProtocolEvent_DialogReplyHover:
+            return NpcTalk::InstallHover(errorMessage);
+        case EngineProtocolEvent_DialogReplyKey:
+            return NpcTalk::InstallKeys(errorMessage);
+        case EngineProtocolEvent_MoneyWindowRefreshed:
+            return PlayerMoney::InstallWindows(errorMessage);
+        case EngineProtocolEvent_PlayerMoneyChange:
+            return PlayerMoney::Install(errorMessage);
+        case EngineProtocolEvent_MessageBox:
+            return ScriptMessageBoxes::Install(errorMessage);
+        case EngineProtocolEvent_DynamicQuestStatus:
+        case EngineProtocolEvent_DynamicQuestCreate:
+        case EngineProtocolEvent_DynamicQuestFinish:
+            return DynamicQuestHooks::Install(errorMessage);
+        case EngineProtocolEvent_Cinematic:
+            return CinematicHooks::Install(errorMessage);
+        case EngineProtocolEvent_TradeWindow:
+            return WorkshopService::InstallTradeWindow(errorMessage);
+        case EngineProtocolEvent_WindowShown:
+            return UserInterface::InstallShowing(errorMessage);
+        case EngineProtocolEvent_WindowHidden:
+            return UserInterface::InstallHiding(errorMessage);
+        case EngineProtocolEvent_WindowToFront:
+            return UserInterface::InstallToFront(errorMessage);
+        case EngineProtocolEvent_MotherPanelPage:
+            return UserInterface::InstallMotherPanelPages(errorMessage);
+        case EngineProtocolEvent_HudCounter:
+            return UserInterface::InstallHudCounter(errorMessage);
+        case EngineProtocolEvent_HelpShow:
+            return UserInterface::InstallHelpShow(errorMessage);
+        case EngineProtocolEvent_ItemInfoFilled:
+            return ItemInfo::InstallFill(errorMessage);
+        case EngineProtocolEvent_ItemSlotHighlight:
+            return ItemInfo::InstallSlotHighlight(errorMessage);
+        case EngineProtocolEvent_TownLeaveAsked:
+            return TownHooks::InstallLeaveAsked(errorMessage);
+        case EngineProtocolEvent_VehicleGhostRemoved:
+            return true;  // raised by the collision pass SetVehicleGhost patches
+
+        default:
+            errorMessage = "unknown event type " + std::to_string(eventType);
+            return false;
+        }
+    }
+}

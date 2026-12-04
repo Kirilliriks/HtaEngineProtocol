@@ -1,0 +1,27 @@
+# Files CMake generates for the Visual Studio solution in the project root
+EngineProtocol.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+*.dir/
+x64/
+Win32/
+# (anchored: Windows git ignores case, and "Debug/" also hid the debug/ source folders)
+/Debug/
+/Release/
+.vs/
+.idea/
+*.sln.DotSettings.user
+CMakeUserPresets.json
+out/
+
+# Compiled output and other presets
+.cmake/
+
+# Libraries vcpkg installs for the solution in the project root
+vcpkg_installed/
+
+vcpkg-manifest-install.log

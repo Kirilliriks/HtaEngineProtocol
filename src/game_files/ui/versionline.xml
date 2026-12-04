@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol: the main menu's second version line (its version and extensions' count), under
+     the game's wndVersion and drawn as it is (mainmenuwnd.xml), one line, no wrap -->
+<Prefabs>
+	<Node
+		name="wndEngineProtocolVersion"
+		class="Wnd"
+		org="15.000 33.000 560.000 18.000"
+		style="2880"
+		order="4"
+		id="0"
+		caption=""
+		tip=""
+		backimage=""
+		paneName="defaultWnd"
+		scrollPaneName="Scroll1"
+		paneFlags="7"
+		wrap="0"
+		format="1"
+		font="1"
+		clientEdges="0.000 0.000 0.000 0.000"
+		wndColor="00000000"
+		textColor="ffffffff"
+		textColorDisabled="ff7f7f7f">
+		<Animations />
+	</Node>
+</Prefabs>

@@ -1,0 +1,2237 @@
+# The engine's classes as C++ types: which value of the engine data files (src/game_files/engine/*.toml) is which
+# field, constant or function table entry of which class of hta.exe, and its C++ type. generate_engine_types.py
+# writes src/native/engine-types from this file and the data files: one header per class, at the path of the game's
+# own source file (hta.exe's assertion strings name them, e.g. truxx\Server\Objects\Vehicle.cpp), and the table
+# EngineProtocol checks the running build's data file against.
+#
+# A class lists only what its own section names: its C++ struct derives from its base's (an object is read as any
+# class of its chain), the base ending at its last known field, so every own field lies behind its base's fields -
+# one below them belongs to a base, the class whose LoadFromXml / SaveToXml (or constructor and destructor) has it,
+# and the generator refuses it. The data files keep every number: a value here is a key, "section.key".
+#
+#   [[class]]
+#   name = "Vehicle"                                  the game's class name
+#   source = 'truxx\Server\Objects\Vehicle.cpp'       its source file in hta.exe: the header's path
+#   base = "ComplexPhysicObj"                         optional
+#   source-guessed = true                             optional: hta.exe names no source file of the class; the path
+#                                                     is its family's folder, marked a guess in the header
+#   fields = [ { name, key, type, count (optional, an array: a number or a key), note (optional) } ]
+#   constants = [ { name, key, type, note } ]        a value the engine compares or sets in a field
+#   virtuals = [ { name, key, returns, parameters, note } ]   a function table offset: a method called through it
+#   functions = [ { name, key, returns, parameters, note } ]  a non-virtual method: its key a { address, code } entry,
+#                                                     called at the running build's address (engine-protocol.dll only)
+#                                                     optional convention = "stdcall", or registers = ["eax", ...]:
+#                                                     the first parameters in those registers, the rest on the stack
+#                                                     (CodePatcher's caller); either is a static member, every
+#                                                     argument given (the object too)
+#   globals = [ { name, key, type, note } ]           a global variable: its key the address, read at the running
+#                                                     build's (engine-protocol.dll only)
+#
+# Types: std::int32_t, std::uint32_t, std::int64_t, std::uint8_t, std::uintptr_t, std::byte (an embedded record, with
+# its count), float, or a pointer (anything ending in "*", 4 bytes).
+#
+# The registry's parent (the one a class descriptor's parent function returns, [classes]) is the C++ base at offset 0
+# for the objects and windows; the application object is listed without its registry bases: its root window lies
+# inside it at +0xC, where a Wnd base would have its own fields.
+
+[[class]]
+name = "Obj"
+source = 'truxx\Server\Objects\Base\Obj.cpp'
+fields = [
+    { name = "name", key = "objects.object-name-offset", type = "const char*" },
+    { name = "id", key = "objects.object-id-offset", type = "std::int32_t", note = "what object:GetId() returns" },
+    { name = "flags", key = "objects.object-flags-offset", type = "std::int32_t", note = "RemovedFlag, DeadFlag, ...; 0x11 as the constructors make it" },
+    { name = "setupPending", key = "objects.object-setup-pending", type = "std::uint8_t", note = "a new object's Setup still to run" },
+    { name = "activationPending", key = "objects.object-activation-pending", type = "std::uint8_t", note = "a new object's Activate still to run" },
+    { name = "notSaved", key = "objects.object-not-saved-offset", type = "std::uint8_t" },
+    { name = "belong", key = "objects.object-belong-offset", type = "std::int32_t", note = "its side" },
+    { name = "parentId", key = "objects.object-parent-id-offset", type = "std::int32_t", note = "-1: a top object" },
+    { name = "parentRepository", key = "objects.object-parent-repository-offset", type = "void*", note = "the Repository it lies in, null: none" },
+    { name = "lastDamageSource", key = "objects.last-damage-source-offset", type = "std::int32_t", note = "object id, -1: nothing" },
+    { name = "saved", key = "objects.object-saved-offset", type = "std::uint8_t", note = "saved to XML in the save being written" },
+    { name = "prototypeId", key = "objects.object-prototype-id-offset", type = "std::int32_t" },
+    { name = "children", key = "objects.object-children", type = "ObjChildNode*", note = "head node of its children's map" },
+]
+constants = [
+    { name = "RemovedFlag", key = "objects.removed-object-flag", type = "std::int32_t", note = "in flags: Remove ran" },
+    { name = "DeadFlag", key = "objects.dead-object-flag", type = "std::int32_t", note = "in flags: SetDead ran" },
+]
+virtuals = [
+    { name = "Setup", key = "objects.object-setup-function", returns = "void", parameters = "" },
+    { name = "Activate", key = "objects.object-activation-function", returns = "void", parameters = "" },
+    { name = "AddChild", key = "objects.function-add-child", returns = "void", parameters = "Obj* child" },
+    { name = "RemoveChild", key = "objects.function-remove-child", returns = "void", parameters = "Obj* child" },
+    { name = "SetBelong", key = "objects.function-set-belong", returns = "void", parameters = "std::int32_t side" },
+    { name = "GetParent", key = "objects.get-parent-function", returns = "Obj*", parameters = "", note = "what holds it (a truck's: its Player or its team)" },
+    { name = "Remove", key = "objects.function-remove", returns = "void", parameters = "", note = "out of the level: deleted by the next frame's pass" },
+    { name = "SaveToXml", key = "objects.object-save-to-xml-function", returns = "void", parameters = "XmlFile* file, XmlNode* node", note = "the object written into node, as the game's save writes it" },
+]
+functions = [
+    { name = "GetItemHealth", key = "inventory-ui.item-health", returns = "Health*", parameters = "", note = "an item's health block: a ware's, a part's, a vehicle's from its chassis; a gadget a full one, anything else an empty one" },
+    { name = "ObjUpdate", key = "objects.object-update", returns = "void", parameters = "float deltaTime, std::int32_t flag", note = "Obj's own Update (not an override's): what every object's update does" },
+    { name = "ObjOnMessage", key = "objects.object-message", returns = "std::int32_t", parameters = "const void* message", note = "Obj's own message handler" },
+    { name = "ObjLoadFromXml", key = "objects.object-load-from-xml", returns = "std::int32_t", parameters = "void* file, void* node", note = "Obj's own LoadFromXml (its part of an object's load)" },
+    { name = "ApplyAffix", key = "objects.apply-affix", returns = "bool", parameters = "const void* affix", note = "the affix's changes applied and its id listed (Lua ApplyAffixByName)" },
+]
+
+[[class]]
+name = "PhysicObj"
+source = 'truxx\Server\Objects\Base\PhysicObj.cpp'
+base = "Obj"
+fields = [
+    { name = "space", key = "physic-obj.space", type = "dxGeom*", note = "its own space (an ODE space is a geom), its bodies' geoms in it; Relink moves it into another" },
+    { name = "geometry", key = "location.geometry", type = "void*", note = "its collision geometry, a Location's sphere (location.geometry-get-radius reads its Radius)" },
+    { name = "physicsBody", key = "vehicle.physics-body", type = "void*", note = "its physics body, null while its physics is off (a vehicle's, a chest's)" },
+    { name = "physicFlags", key = "physic-obj.flags", type = "std::int32_t", note = "bit 0: its body is awake; bits 1, 2: read by the grid cells' update" },
+    { name = "gridCellCount", key = "physic-obj.grid-cell-count", type = "std::int32_t", note = "the active world grid cells under it" },
+    { name = "awake", key = "physic-obj.awake", type = "std::uint8_t", note = "its main body is enabled" },
+    { name = "skin", key = "physic-obj.skin", type = "std::int32_t", note = "the texture variant" },
+    { name = "hitEffectTime", key = "physic-obj.hit-effect-time", type = "float", note = "seconds since its last hit effect" },
+]
+virtuals = [
+    { name = "SetSkin", key = "physic-obj.function-set-skin", returns = "void", parameters = "std::int32_t newSkin" },
+    { name = "Freeze", key = "physic-obj.function-freeze", returns = "void", parameters = "" },
+    { name = "SetPosition", key = "physic-obj.function-set-position", returns = "void", parameters = "const float* position", note = "where the truck deal places a truck" },
+    { name = "SetRotation", key = "physic-obj.function-set-rotation", returns = "void", parameters = "const float* rotation", note = "a quaternion" },
+    { name = "GetLinearVelocity", key = "physic-obj.function-get-linear-velocity", returns = "const float*", parameters = "float* out", note = "into out (an aligned float[4]), returned" },
+    { name = "SetLinearVelocity", key = "physic-obj.function-set-linear-velocity", returns = "void", parameters = "const float* velocity" },
+]
+functions = [
+    { name = "GetPosition", key = "physic-obj.get-position", returns = "const float*", parameters = "float* out", note = "its body's centre into out, returned; the engine writes 4 floats: give an aligned float[4]; needs a body" },
+    { name = "GetRotation", key = "physic-obj.get-rotation", returns = "const float*", parameters = "float* out", note = "its body's quaternion (x, y, z, w) into out, returned: an aligned float[4]; needs a body" },
+    { name = "GetAngularVelocity", key = "physic-obj.get-angular-velocity", returns = "const float*", parameters = "float* out", note = "its main body's, into out (an aligned float[4]), returned" },
+    { name = "SetAngularVelocity", key = "physic-obj.set-angular-velocity", returns = "void", parameters = "const float* velocity", note = "its main body's" },
+    { name = "SetPositionBase", key = "physic-obj.set-position", returns = "void", parameters = "const float* position", note = "PhysicObj's own SetPosition, not the function table's: an override (a Vehicle's, which moves its wheels too) is not taken" },
+    { name = "SetRotationBase", key = "physic-obj.set-rotation", returns = "void", parameters = "const float* rotation", note = "PhysicObj's own SetRotation (see SetPositionBase)" },
+    { name = "SetLinearVelocityBase", key = "physic-obj.set-linear-velocity", returns = "void", parameters = "const float* velocity", note = "PhysicObj's own SetLinearVelocity (see SetPositionBase)" },
+    { name = "PhysicObjUpdate", key = "physic-obj.update", returns = "void", parameters = "float step, std::uintptr_t context", note = "PhysicObj's own Update (not an override's)" },
+]
+
+[[class]]
+name = "SimplePhysicObj"
+source = 'truxx\Server\Objects\Base\SimplePhysicObj.cpp'
+base = "PhysicObj"
+fields = [
+    { name = "body", key = "gun.bullet-body", type = "PhysicBody*", note = "its physics body (its LoadFromXml / SaveToXml: the PhysicBody node)" },
+    { name = "deadTimerOn", key = "physic-obj.dead-timer-on", type = "std::uint8_t" },
+    { name = "deadTimer", key = "physic-obj.dead-timer", type = "float", note = "seconds left (saved as DeadTimer)" },
+    { name = "deadTimerUnseen", key = "physic-obj.dead-timer-unseen", type = "std::uint8_t", note = "removed only on a frame its model was not drawn in (saved as TestVisibility)" },
+]
+
+[[class]]
+name = "ComplexPhysicObj"
+source = 'truxx\Server\Objects\Base\ComplexPhysicObj.cpp'
+base = "PhysicObj"
+virtuals = [
+    { name = "SetPart", key = "complex-physic-obj.take-off-part-function", returns = "void", parameters = "const void* slotName, VehiclePart* part, std::int32_t flag", note = "the part into the slot (slotName: a name object, its char* first); a null part takes the slot's off; on a Vehicle through [hooks] vehicle-set-part" },
+]
+functions = [
+    { name = "HasSlot", key = "complex-physic-obj.has-slot", returns = "bool", parameters = "const void* slotName", note = "the slot (an engine string) is one of its own now" },
+    { name = "FindPart", key = "complex-physic-obj.find-part", returns = "VehiclePart*", parameters = "const void* slotName", note = "the part in a slot (slotName: a name object, its char* first); null: none" },
+    { name = "HideContour", key = "complex-physic-obj.hide-contour", returns = "void", parameters = "" },
+]
+fields = [
+    { name = "parts", key = "vehicle.parts", type = "VehiclePartNode*", note = "head node of the parts tree (slot name -> VehiclePart*)" },
+    { name = "contourShown", key = "complex-physic-obj.contour-shown", type = "std::uint8_t", note = "its target contour drawn" },
+]
+
+[[class]]
+name = "Vehicle"
+source = 'truxx\Server\Objects\Vehicle.cpp'
+base = "ComplexPhysicObj"
+fields = [
+    { name = "wheelsBegin", key = "vehicle.wheels-begin", type = "std::byte*", note = "its first wheel entry (WheelEntrySize bytes each)" },
+    { name = "wheelsEnd", key = "vehicle.wheels-end", type = "std::byte*" },
+    { name = "horn", key = "vehicle.horn", type = "std::uint8_t" },
+    { name = "godMode", key = "vehicle.god-mode", type = "std::uint8_t" },
+    { name = "immortalMode", key = "vehicle.immortal-mode", type = "std::uint8_t" },
+    { name = "timeAfterDeath", key = "vehicle.time-after-death", type = "float" },
+    { name = "maxSpeedLimited", key = "vehicle.max-speed-limited", type = "std::uint8_t", note = "maxSpeedLimit applies" },
+    { name = "maxSpeedLimit", key = "vehicle.max-speed-limit", type = "float", note = "m/s" },
+    { name = "throttle", key = "vehicle.throttle", type = "float" },
+    { name = "brake", key = "vehicle.brake", type = "float" },
+    { name = "effectiveThrottle", key = "vehicle.effective-throttle", type = "float" },
+    { name = "driveDirection", key = "vehicle.drive-direction", type = "float" },
+    { name = "scriptThrottle", key = "vehicle.script-throttle", type = "std::uint8_t" },
+    { name = "parkingBrake", key = "vehicle.parking-brake", type = "std::uint8_t" },
+    { name = "steer", key = "vehicle.steer", type = "float" },
+    { name = "cursorTarget", key = "vehicle.cursor-target", type = "std::int32_t", note = "object id under the player's cursor" },
+    { name = "aimPoint", key = "vehicle.aim-point", type = "float", count = 3, note = "the point its guns aim at" },
+    { name = "playerControlled", key = "vehicle.player-controlled", type = "std::uint8_t" },
+    { name = "route", key = "vehicle.route", type = "void*" },
+    { name = "customControl", key = "vehicle.custom-control", type = "std::uint8_t" },
+    { name = "moveStatus", key = "vehicle.move-status", type = "std::int32_t", note = "0 standing, 1 follow route, 2 drive to point" },
+    { name = "deathKind", key = "vehicle.death-kind", type = "std::int32_t" },
+    { name = "killingHitPart", key = "vehicle.killing-hit-part", type = "void*", note = "null: Die singles out no part" },
+    { name = "cargoRepository", key = "vehicle.cargo-repository", type = "void*" },
+    { name = "groundRepository", key = "vehicle.ground-repository", type = "void*" },
+    { name = "lightsState", key = "vehicle.lights-state", type = "std::int32_t*", note = "[LightsStateHeadlights / 4]: HeadlightsOn or HeadlightsOff" },
+    { name = "towedVehicleId", key = "vehicle.towed-vehicle-id", type = "std::int32_t" },
+]
+constants = [
+    { name = "LightsStateHeadlights", key = "vehicle.lights-state-headlights", type = "std::uint32_t", note = "byte offset of the headlights' value in lightsState" },
+    { name = "HeadlightsOn", key = "vehicle.headlights-on", type = "std::int32_t" },
+    { name = "HeadlightsOff", key = "vehicle.headlights-off", type = "std::int32_t" },
+    { name = "WheelEntrySize", key = "vehicle.wheel-entry-size", type = "std::uint32_t" },
+    { name = "WheelEntryObject", key = "vehicle.wheel-entry-object", type = "std::uint32_t", note = "in a wheel entry: the wheel (a PhysicObj*)" },
+]
+virtuals = [
+    { name = "GetMass", key = "vehicle.get-mass-function", returns = "float", parameters = "" },
+    { name = "SetPhysicsEnabled", key = "vehicle.set-physics-enabled", returns = "void", parameters = "bool on" },
+    { name = "Show", key = "vehicle.show-function", returns = "void", parameters = "", note = "Lua SetVisible" },
+    { name = "Hide", key = "vehicle.hide-function", returns = "void", parameters = "", note = "Lua SetInvisible" },
+    { name = "GetDirection", key = "local-map.vehicle-direction-function", returns = "const float*", parameters = "float* temp", note = "its heading (a Vector3, in temp or its own)" },
+    { name = "InitVehicleToSell", key = "workshop.vehicle-to-sell-init-function", returns = "void", parameters = "", note = "what the trade window's try-on truck runs right after it is made (the vehicle runs it on its wheels too)" },
+]
+functions = [
+    { name = "GetCabin", key = "vehicle.get-cabin", returns = "Cabin*", parameters = "", note = "null: none" },
+    { name = "GetChassisFuel", key = "chassis.get-fuel-block", returns = "FuelBlock*", parameters = "", note = "the chassis' fuel value block, null: no chassis" },
+    { name = "GetTopSpeed", key = "vehicle.get-top-speed", returns = "float", parameters = "", note = "m/s; reads a player-controlled vehicle's chassis unchecked" },
+    { name = "GetOutOfDifficultPlace", key = "vehicle.get-unstuck", returns = "void", parameters = "", note = "the game's get-unstuck; needs a body" },
+    { name = "SetTownPathFlag", key = "vehicle.set-town-path-flag", returns = "void", parameters = "bool on" },
+    { name = "SetCabin", key = "workshop.set-cabin", returns = "void", parameters = "VehiclePart* part" },
+    { name = "SetBasket", key = "workshop.set-basket", returns = "void", parameters = "VehiclePart* part" },
+    { name = "MapSkin", key = "workshop.vehicle-map-skin", returns = "std::int32_t", parameters = "std::int32_t skinIndex", note = "the skin SetSkin takes for a workshop's skin index (the chassis' own skins when it has them)" },
+    { name = "FollowPath", key = "vehicle.follow-path", returns = "std::int32_t", parameters = "Path* path", note = "drives it along the path; the id a town keeps in pathTargetId" },
+    { name = "SetGamePositionOnGround", key = "workshop.set-position-on-ground", returns = "void", parameters = "const float* position, bool second, std::int32_t third", note = "Lua obj:SetGamePositionOnGround(position) passes (position, true, 0)" },
+    { name = "NotifyPlaced", key = "workshop.vehicle-placed-message", returns = "void", parameters = "std::int32_t argument", note = "(our name) sends message 0x2605 with the argument to its components; the truck deal: 0 once the truck is placed" },
+    { name = "FillGround", key = "vehicle.fill-ground", returns = "void", parameters = "", note = "its ground repository filled from the chests around it" },
+    { name = "TakeFromGround", key = "vehicle.take-from-ground", returns = "std::uint8_t", parameters = "std::uint32_t fromChests, std::int32_t* count, void* taken", note = "the ground's items into its trunk; taken: a std::vector<int> of the object ids taken" },
+]
+
+globals = [
+    { name = "LockTimeout", key = "vehicle.lock-timeout-variable", type = "float", note = "how long a rocket lock holds (globalproperties.xml LockTimeout)" },
+    { name = "PhysicsTurnOnDistance", key = "vehicle.physics-turn-on-distance-variable", type = "float", note = "nearer the player's truck a vehicle's physics runs" },
+    { name = "PhysicsTurnOffDistance", key = "vehicle.physics-turn-off-distance-variable", type = "float", note = "farther it stops" },
+]
+[[class]]
+name = "PhysicBody"
+source = 'truxx\Server\Objects\PhysicBodies\PhysicBody.cpp'
+base = "Obj"
+fields = [
+    { name = "geoms", key = "gun.body-geoms", type = "Geom**", note = "its geoms, a vector's begin ([0] the first; a VehiclePart's SaveToXml writes it as Geom)" },
+    { name = "modelNode", key = "vehicle-part.model-node", type = "SgNode*", note = "its model's scene node (its SetSkin, 0x00616940, queries it); a vehicle part's an SgAnimatedModelNode" },
+]
+functions = [
+    { name = "GetOwner", key = "target-info.picked-object-id", returns = "PhysicObj*", parameters = "", note = "the PhysicObj it belongs to (the collision near callback's owner of a geom's PhysicBody)" },
+]
+
+[[class]]
+name = "SgNode"
+source = 'truxx\engine\scene\nodes\sgNode.cpp'
+virtuals = [
+    { name = "GetInterface", key = "vehicle-part.node-get-interface", returns = "std::int32_t", parameters = "std::int32_t id, void* out", note = "a value or object of the node by its id into out (SgAnimatedModelNode: 0x2203 its model instance); 0: no such id" },
+    { name = "GetResources", key = "vehicle-part.node-get-resources", returns = "void*", parameters = "", note = "the server of its resources (SgAnimatedModelNode: the application's AnimatedModelsServer)" },
+]
+
+[[class]]
+name = "SgAnimatedModelNode"
+source = 'truxx\engine\scene\nodes\sgAnimatedModelNode.cpp'
+source-guessed = true
+base = "SgNode"
+fields = [
+    { name = "modelIndex", key = "vehicle-part.node-model-handle", type = "std::int32_t", note = "its model's index in the AnimatedModelsServer (GetInterface 0x1108 gives it)" },
+]
+constants = [
+    { name = "ModelInstanceInterface", key = "vehicle-part.model-instance-interface", type = "std::int32_t", note = "GetInterface's id of its model instance, a part of the node (its +0x1F0): its first int32 the model state" },
+    { name = "InstanceStates", key = "vehicle-part.instance-states", type = "std::uint32_t", note = "model instance -> std::uint8_t*: a state per skin part of the model" },
+]
+
+[[class]]
+name = "Geom"
+source = 'truxx\Server\Objects\PhysicBodies\Geoms\Geom.cpp'
+fields = [
+    { name = "handle", key = "collisions.geom-handle", type = "dxGeom*", note = "its geom of the physics library (a PhysicBody's owner change sets its data and body through it, 0x00619840)" },
+    { name = "inner", key = "gun.geom-holder", type = "Geom*", note = "the geom it holds: a bullet's body's first geom holds its ray ([gun] bullet-set-ray-length); which kinds of Geom have it (?)" },
+]
+
+[[class]]
+name = "dxGeom"
+source = 'truxx\engine\ode\sources\collision_kernel.cpp'
+source-guessed = true
+fields = [
+    { name = "data", key = "collisions.geom-data", type = "Obj*", note = "the object it belongs to, a PhysicBody or a PhysicObj (dGeomGetData, 0x00600630)" },
+    { name = "space", key = "collisions.geom-space", type = "dxGeom*", note = "the space it lies in (dGeomGetSpace, 0x00600850)" },
+]
+functions = [
+    { name = "IsEnabled", key = "collisions.geom-is-enabled", returns = "bool", parameters = "", note = "the near callback takes no pair with a disabled geom" },
+    { name = "IsSpace", key = "collisions.geom-is-space", returns = "std::int32_t", parameters = "", note = "1: it is a space (a pair with one the near callback collides on down, not as a contact)" },
+]
+
+[[class]]
+name = "VehiclePart"
+source = 'truxx\Server\Objects\PhysicBodies\VehiclePart.cpp'
+base = "PhysicBody"
+fields = [
+    { name = "modelState", key = "vehicle-part.model-state", type = "std::int32_t", note = "set from the model instance's first int32 after a change" },
+    { name = "slotName", key = "complex-physic-obj.part-slot-name", type = "const char*", note = "its slot's name (the first member of a string object): its key in the vehicle's parts" },
+    { name = "groupsBegin", key = "vehicle-part.groups-begin", type = "std::byte*", note = "the first damage group record (float maximum, float health, the broken effect's handle)" },
+    { name = "groupsEnd", key = "vehicle-part.groups-end", type = "std::byte*", note = "past the last record" },
+    { name = "healthProperty", key = "workshop.part-health-property", type = "std::byte", count = 1, note = "its health property, a FloatProperty whose value is partHealth (take its address)" },
+    { name = "partHealth", key = "workshop.part-health", type = "float", note = "its own health" },
+    { name = "partMaxHealth", key = "workshop.part-max-health", type = "float" },
+]
+constants = [
+    { name = "GroupSize", key = "vehicle-part.group-size", type = "std::uint32_t", note = "a damage group record's bytes" },
+    { name = "GroupMaximum", key = "vehicle-part.group-maximum", type = "std::uint32_t", note = "record -> float" },
+    { name = "GroupHealth", key = "vehicle-part.group-health", type = "std::uint32_t", note = "record -> float" },
+]
+functions = [
+    { name = "UpdateModel", key = "vehicle-part.update-model", returns = "void", parameters = "", note = "its model made as its model state says (DamageGroup's last step)" },
+]
+
+[[class]]
+name = "Cabin"
+source = 'truxx\Server\Objects\Cabin.cpp'
+base = "VehiclePart"
+fields = [
+    { name = "maxSpeed", key = "vehicle.cabin-max-speed", type = "float", note = "m/s, with its affixes and gadgets" },
+    { name = "fuelConsumption", key = "vehicle.cabin-fuel-consumption", type = "float", note = "the fuel burn's factor" },
+]
+
+[[class]]
+name = "Chassis"
+source = 'truxx\Server\Objects\Chassis.cpp'
+base = "VehiclePart"
+fields = [
+    { name = "vehicleHealthProperty", key = "workshop.chassis-health-property", type = "std::byte", count = 1, note = "the vehicle's health property, a FloatProperty (take its address)" },
+    { name = "vehicleFuelProperty", key = "workshop.chassis-fuel-property", type = "std::byte", count = 1, note = "the vehicle's fuel property, a FloatProperty (take its address)" },
+    { name = "health", key = "chassis.health", type = "float", note = "saved as Health" },
+    { name = "maxHealth", key = "chassis.max-health", type = "float" },
+    { name = "fuel", key = "chassis.fuel", type = "float", note = "saved as Fuel" },
+    { name = "maxFuel", key = "chassis.max-fuel", type = "float" },
+]
+
+[[class]]
+name = "Basket"
+source = 'truxx\Server\Objects\Basket.cpp'
+base = "VehiclePart"
+
+[[class]]
+name = "Gun"
+source = 'truxx\Server\Objects\Guns\Gun.cpp'
+base = "VehiclePart"
+fields = [
+    { name = "targetObject", key = "gun.target-object", type = "std::int32_t", note = "object id its rockets take, -1: none (saved as TargetId)" },
+    { name = "damage", key = "gun.gun-damage", type = "float", note = "its prototype's Damage with its affixes" },
+    { name = "timeSinceShot", key = "gun.time-since-shot", type = "float", note = "seconds since the last shot" },
+    { name = "firing", key = "gun.firing", type = "std::uint8_t", note = "saved as IsFiring" },
+    { name = "shellPrototypeId", key = "gun.shell-prototype-id", type = "std::int32_t", note = "-1: none" },
+    { name = "firingRate", key = "gun.firing-rate", type = "float", note = "rounds per minute: a shot needs timeSinceShot >= 60 / it" },
+    { name = "firingRange", key = "gun.firing-range", type = "float", note = "metres" },
+    { name = "chargeSize", key = "gun.charge-size", type = "std::int32_t", note = "shells in a full charge" },
+    { name = "shellsInPool", key = "gun.shells-in-pool", type = "std::int32_t", note = "saved as ShellsInPool" },
+    { name = "chargeState", key = "gun.charge-state", type = "std::int32_t", note = "0 ready, 1 recharging (saved as ChargeState)" },
+    { name = "rechargingTime", key = "gun.recharging-time", type = "float", note = "saved as CurrentReChargingTime" },
+    { name = "shellsInCharge", key = "gun.shells-in-charge", type = "std::int32_t", note = "saved as ShellsInCurrentCharge" },
+]
+constants = [
+    { name = "RechargingState", key = "gun.charge-state-recharging", type = "std::int32_t", note = "chargeState while it recharges" },
+]
+virtuals = [
+    { name = "SetTarget", key = "gun.set-target-function", returns = "void", parameters = "const float* point, float step" },
+    { name = "SetFiring", key = "gun.set-firing-function", returns = "bool", parameters = "bool on" },
+    { name = "Shoot", key = "gun.shoot-function", returns = "void", parameters = "" },
+]
+functions = [
+    { name = "CanShoot", key = "gun.can-shoot", returns = "bool", parameters = "", note = "ready (charge-state 0) with shells in its charge" },
+    { name = "TryShoot", key = "hooks.gun-try-shoot", returns = "bool", parameters = "", note = "a shot when it can: through EngineProtocol's patch, which tells of it" },
+    { name = "GetMuzzlePoint", key = "gun.gun-muzzle-point", returns = "float*", parameters = "float* out", note = "the current barrel's muzzle (4 floats written)" },
+    { name = "GetBarrelDirection", key = "gun.barrel-direction", returns = "float*", parameters = "float* out", note = "the current barrel's forward axis (4 floats written)" },
+    { name = "SetTargetObject", key = "gun.set-target-object", returns = "void", parameters = "std::int32_t objectId", note = "targetObject" },
+    { name = "GetFullShellsInPool", key = "gun.get-full-shells-in-pool", returns = "std::int32_t", parameters = "", note = "its prototype's full pool" },
+]
+
+[[class]]
+name = "BulletLauncher"
+source = 'truxx\Server\Objects\Guns\BulletLauncher.cpp'
+base = "Gun"
+fields = [
+    { name = "bulletsPerShot", key = "gun.bullets-per-shot", type = "std::uint32_t", note = "the rays one shot fires" },
+    { name = "groupingAngle", key = "gun.grouping-angle", type = "float", note = "the spread cone's half angle, radians" },
+]
+
+[[class]]
+name = "CompoundVehiclePart"
+source = 'truxx\Server\Objects\PhysicBodies\CompoundVehiclePart.cpp'
+base = "VehiclePart"
+
+[[class]]
+name = "CompoundGun"
+source = 'truxx\Server\Objects\Guns\CompoundGun.cpp'
+base = "CompoundVehiclePart"
+fields = [
+    { name = "guns", key = "gun.compound-guns", type = "CompoundGunNode*", note = "head node of its guns' tree (no Gun: its parent is CompoundVehiclePart)" },
+]
+
+[[class]]
+name = "GeomRepository"
+source = 'truxx\Server\GeomRepository.cpp'
+fields = [
+    { name = "itemsBegin", key = "repository.items-begin", type = "std::byte*", note = "its first ItemDesc (ItemDesc::Size bytes each)" },
+    { name = "itemsEnd", key = "repository.items-end", type = "std::byte*", note = "past its last ItemDesc" },
+    { name = "chests", key = "repository.chests", type = "IntSetNode*", note = "head node of its chests' set (object ids)" },
+    { name = "sortStyle", key = "repository.sort-style", type = "std::int32_t", note = "saved as SortStyle" },
+]
+functions = [
+    { name = "RemoveObject", key = "repository.remove-object", returns = "bool", parameters = "std::int32_t objectId", note = "the object's item leaves the repository; false when it has none" },
+    { name = "FindObjectItem", key = "repository.find-object-item", returns = "std::int32_t", parameters = "std::int32_t objectId", note = "the index of the object's item; the item count when it has none" },
+    { name = "TakeAmount", key = "repository.take-amount", returns = "bool", parameters = "std::int32_t index, std::int32_t amount", note = "an object's item leaves the repository, the object stays" },
+    { name = "AddItem", key = "repository.add-item", returns = "bool", parameters = "const ItemDesc* item, std::int32_t startRow", note = "at its first free place from the row; false: no room" },
+    { name = "AddChest", key = "repository.add-chest", returns = "bool", parameters = "Chest* chest", note = "a chest's items into a ground repository" },
+    { name = "RemoveAmount", key = "repository.remove-amount", returns = "void", parameters = "std::int32_t index, std::int32_t amount" },
+]
+virtuals = [
+    { name = "PlaceItem", key = "repository.place-item-function", returns = "bool", parameters = "const ItemDesc* item, const std::int32_t* place", note = "at that place of the grid; false: taken" },
+    { name = "RemoveEmptyItems", key = "repository.remove-empty-items-function", returns = "void", parameters = "", note = "the items left without an object or amount" },
+]
+
+[[class]]
+name = "Settlement"
+source = 'truxx\Server\Objects\Settlement.cpp'
+base = "SimplePhysicObj"
+
+[[class]]
+name = "Town"
+source = 'truxx\Server\Objects\Town.cpp'
+base = "Settlement"
+fields = [
+    { name = "resourceCoefficients", key = "town.resource-coefficients", type = "ResourceCoefficientNode*", note = "the prices' coefficients by resource type: a std::map's head node" },
+    { name = "buildingsBegin", key = "town.buildings-begin", type = "void**" },
+    { name = "buildingsEnd", key = "town.buildings-end", type = "void**" },
+    { name = "gateState", key = "town.gate-state", type = "std::int32_t", note = "0 closed, 1 opening, 2 open, 3 closing (saved as GateState)" },
+    { name = "gateNode", key = "town.gate-node", type = "SceneNode*", note = "the gate's scene node, null: no gate" },
+    { name = "gateTime", key = "town.gate-time", type = "float", note = "elapsed time of the gate animation (saved as GateTime)" },
+    { name = "gateTimeLength", key = "town.gate-time-length", type = "float", note = "the animation's length" },
+    { name = "cameraOffset", key = "town.camera-offset", type = "float", count = 3, note = "the camera's place inside the town, from its position" },
+    { name = "vehiclesOnPath", key = "town.vehicles-on-path", type = "std::int32_t" },
+    { name = "entryPath", key = "town.entry-path", type = "std::byte", count = 1, note = "the entry path, a Path (points relative to the town; take its address)" },
+    { name = "exitPath", key = "town.exit-path", type = "std::byte", count = 1, note = "the exit path, a Path (take its address)" },
+    { name = "pathTargetId", key = "town.path-target-id", type = "std::int32_t", note = "the id handed back for the path being driven" },
+    { name = "timeSinceOpening", key = "town.time-since-opening", type = "float" },
+    { name = "savedCameraMode", key = "town.saved-camera-mode", type = "std::int32_t" },
+    { name = "letsPlayerIn", key = "town.lets-player-in", type = "std::uint8_t", note = "Lua SetOpenGateToPlayer" },
+    { name = "ruined", key = "town.ruined", type = "std::uint8_t", note = "Lua SetRuined" },
+]
+constants = [
+    { name = "HornBlockingObjectFlags", key = "town.horn-blocking-object-flags", type = "std::int32_t", note = "a truck whose Obj flags have any of these is not let in by its horn" },
+    { name = "EnterLocationType", key = "town.enter-location-type", type = "std::int32_t", note = "the child location its horn checks: <town>_enter" },
+]
+functions = [
+    { name = "GetShop", key = "town.get-shop", returns = "Workshop*", parameters = "", note = "its shop of wares, guns and gadgets; null: none" },
+    { name = "GetVehicleShop", key = "town.get-vehicle-shop", returns = "Workshop*", parameters = "", note = "its first building of kind 3: cabins, baskets, trucks, chassis; null: none" },
+    { name = "ApplyGateState", key = "town.apply-gate-state", returns = "void", parameters = "", note = "the gate's animation and collision as gateState and gateTime say (needs the gate node)" },
+    { name = "SetOpenGateToPlayer", key = "town.set-open-gate-to-player", returns = "void", parameters = "bool on", note = "letsPlayerIn" },
+    { name = "SetRuined", key = "town.set-ruined", returns = "void", parameters = "bool on", note = "ruined, and the application's message 0x10405" },
+    { name = "PlaceVehicleOnPath", key = "town.place-vehicle-on-path", returns = "void", parameters = "Vehicle* vehicle, Path* path, bool entering", note = "the vehicle at the path's start, turned along it; entering keeps the place for the town's entry cinematic" },
+    { name = "FindChildLocation", key = "town.find-child-location", returns = "Location*", parameters = "std::int32_t type", note = "its child location of that type (EnterLocationType: <town>_enter); null: none. A base class's function (?)" },
+]
+
+[[class]]
+name = "Chest"
+source = 'truxx\Server\Objects\Chest.cpp'
+base = "SimplePhysicObj"
+fields = [
+    { name = "repository", key = "chest.repository", type = "void*", note = "the GeomRepository of what it holds" },
+    { name = "lifeTime", key = "chest.life-time", type = "float", note = "seconds before it vanishes (saved as ChestLifeTime)" },
+]
+globals = [
+    { name = "OverflowPrototypeName", key = "chest.overflow-chest-prototype", type = "const char", note = "the first character of the prototype name of the box a full repository and the scripts' AddPlayerItemsWithBox make" },
+]
+
+[[class]]
+name = "Trigger"
+source = 'truxx\Server\Objects\Trigger.cpp'
+base = "Obj"
+fields = [
+    { name = "variables", key = "trigger.variables-head", type = "TriggerVariableNode*", note = "head node of its variables' map (name -> AIParam)" },
+    { name = "state", key = "trigger.state", type = "std::int32_t", note = "0 waiting, 1 fired (its script runs on the next update), 2 deactivated" },
+    { name = "timePeriod", key = "trigger.time-period", type = "float", note = "its GE_TIME_PERIOD's timeout, seconds" },
+    { name = "framesPassed", key = "trigger.frames-passed", type = "std::int32_t", note = "its GE_FRAMES_PASSED's count" },
+    { name = "hasScript", key = "trigger.has-script", type = "std::uint8_t", note = "its script compiled" },
+    { name = "notedObjectsBegin", key = "trigger.noted-objects-begin", type = "std::int32_t*" },
+    { name = "notedObjectsEnd", key = "trigger.noted-objects-end", type = "std::int32_t*" },
+    { name = "eventsBegin", key = "trigger.events-begin", type = "std::byte*", note = "its first event record (EventSize bytes each)" },
+    { name = "eventsEnd", key = "trigger.events-end", type = "std::byte*" },
+    { name = "firedEvent", key = "trigger.fired-event", type = "std::int32_t", note = "the id of the game event that fired it last" },
+    { name = "callObjectName", key = "trigger.call-object-name", type = "const char*", note = "the name of the last firing event's object (an engine string, its char* first)" },
+    { name = "updated", key = "trigger.updated", type = "std::uint8_t", note = "set by its first update with a frame time above 0.001 s" },
+]
+constants = [
+    { name = "EventSize", key = "trigger.event-size", type = "std::uint32_t" },
+    { name = "EventObjectName", key = "trigger.event-object-name", type = "std::uint32_t", note = "an event record's engine string (char* first): its object's name" },
+]
+
+[[class]]
+name = "Wnd"
+source = 'truxx\engine\ui\Wnd.cpp'
+source-guessed = true
+fields = [
+    { name = "name", key = "objects.object-name-offset", type = "const char*", note = "its layout's name (where an Obj keeps its name)" },
+    { name = "parent", key = "window.parent", type = "Wnd*" },
+    { name = "firstChild", key = "window.first-child", type = "Wnd*" },
+    { name = "nextSibling", key = "window.next-sibling", type = "Wnd*" },
+    { name = "caption", key = "window.caption", type = "const char*", note = "the text shown (a string object, its char* first)" },
+    { name = "origin", key = "window.origin", type = "float", count = 4, note = "x, y (where it is drawn, relative to its parent), width, height" },
+    { name = "textColor", key = "window.text-color", type = "std::uint32_t", note = "ARGB" },
+    { name = "commandId", key = "window.command-id", type = "std::int32_t", note = "its layout's id (what its OnCommand gets)" },
+    { name = "backImage", key = "window.back-image", type = "const char*", note = "its picture's file name (a string object, its char* first)" },
+    { name = "wrap", key = "window.wrap", type = "std::int32_t", note = "its layout's wrap (0: its caption one line)" },
+    { name = "flags", key = "window.flags", type = "std::uint32_t", note = "bit 0: shown" },
+    { name = "windowId", key = "window.window-id", type = "std::int32_t", note = "the UI manager's id of the window" },
+    { name = "showAnimation", key = "window.show-animation", type = "std::byte", count = "window.animation-size", note = "an animation record" },
+    { name = "hideAnimation", key = "window.hide-animation", type = "std::byte", count = "window.animation-size" },
+    { name = "runningAnimation", key = "window.running-animation", type = "std::byte", count = "window.animation-size" },
+    { name = "baseOrigin", key = "window.base-origin", type = "float", count = 2, note = "x, y: its layout's position" },
+    { name = "referenceCount", key = "window.reference-count", type = "std::int32_t", note = "its counted references" },
+    { name = "buttonState", key = "window.button-pressed", type = "std::uint8_t", note = "a ButtonWnd's draw and mouse handler: bit 0 drawn pressed (a Wnd member: ButtonWnd's own lie behind Wnd's)" },
+    { name = "font", key = "window.font", type = "std::int32_t", note = "its layout's font" },
+]
+constants = [
+    { name = "AnimationSize", key = "window.animation-size", type = "std::uint32_t" },
+    { name = "AnimationSkip", key = "window.animation-skip", type = "std::uint32_t", note = "in a record: byte, it ends at once" },
+    { name = "AnimationStart", key = "window.animation-start", type = "std::uint32_t", note = "in a record: 2 floats" },
+    { name = "AnimationEnd", key = "window.animation-end", type = "std::uint32_t", note = "in a record: 2 floats" },
+    { name = "AnimationKind", key = "window.animation-kind", type = "std::uint32_t", note = "in a record: int32" },
+]
+virtuals = [
+    { name = "Enable", key = "window.enable-function", returns = "void", parameters = "bool enabled" },
+    { name = "SetTextColor", key = "window.set-text-color-function", returns = "void", parameters = "std::uint32_t argb" },
+    { name = "SetCaption", key = "window.set-caption-function", returns = "void", parameters = "const void* text", note = "text: a string argument (its char* first)" },
+    { name = "SetRect", key = "window.set-rect-function", returns = "void", parameters = "const float* rectangle, bool alsoBase", note = "x, y, width, height; alsoBase: baseOrigin too" },
+    { name = "OnCommand", key = "window.on-command-function", returns = "std::int32_t", parameters = "Wnd* sender, std::int32_t id, std::int32_t commandType, void* data", note = "what it does with a command of its children; the low byte: handled" },
+    { name = "SetBackImage", key = "window.back-image-function", returns = "bool", parameters = "const String* image" },
+    { name = "RemoveChild", key = "window.remove-child-function", returns = "std::int32_t", parameters = "Wnd* child" },
+    { name = "SetPane", key = "window.set-pane-function", returns = "void", parameters = "const String* pane" },
+    { name = "Delete", key = "window.deleting-destructor-function", returns = "void", parameters = "std::int32_t freeMemory", note = "the deleting destructor, every registry object's first entry; 1: its memory freed" },
+    { name = "GameDataSave", key = "story.window-game-data-save-function", returns = "bool", parameters = "XmlFile* file, XmlNode* node", note = "its game data as a node appended to node (Wnd's own: none; the journal's lists)" },
+    { name = "GameDataLoad", key = "story.window-game-data-load-function", returns = "bool", parameters = "XmlFile* file, const XmlNode* node", note = "what it holds replaced by its node under node" },
+]
+functions = [
+    { name = "AddChild", key = "window.add-child", returns = "std::int32_t", parameters = "Wnd* child", note = "0: refused" },
+    { name = "SkipHideAnimation", key = "window.set-hide-animation-skipped", returns = "void", parameters = "bool skip" },
+    { name = "IsDirectChild", key = "window.is-direct-child", returns = "bool", parameters = "Wnd* child" },
+    { name = "MoveChildToFront", key = "hooks.window-move-child-to-front", returns = "void", parameters = "Wnd* child", note = "through EngineProtocol's patch, which tells of the move; the child must be a direct one" },
+]
+
+[[class]]
+name = "StringsListBoxWnd"
+source = 'truxx\engine\ui\StringsListBoxWnd.cpp'
+source-guessed = true
+base = "Wnd"
+fields = [
+    { name = "itemsBegin", key = "list-box.items-begin", type = "std::byte*", note = "its first item (ItemSize bytes each)" },
+    { name = "itemsEnd", key = "list-box.items-end", type = "std::byte*" },
+    { name = "selection", key = "list-box.selection", type = "std::int32_t", note = "the selected index" },
+]
+constants = [
+    { name = "ItemSize", key = "list-box.item-size", type = "std::uint32_t" },
+]
+virtuals = [
+    { name = "SetSelection", key = "list-box.select-function", returns = "void", parameters = "std::int32_t index" },
+]
+functions = [
+    { name = "AddItem", key = "list-box.add-item", returns = "std::int32_t", parameters = "const String* item" },
+    { name = "Clear", key = "list-box.clear", returns = "void", parameters = "" },
+]
+
+[[class]]
+name = "RadarWnd"
+source = 'truxx\game\uiWindows\MainWindows\RadarWnd.cpp'
+base = "Wnd"
+fields = [
+    { name = "scanRadius", key = "radar.scan-radius", type = "float", note = "metres" },
+    { name = "showNavPoints", key = "radar.show-nav-points", type = "std::uint8_t" },
+    { name = "showVehicles", key = "radar.show-vehicles", type = "std::uint8_t" },
+    { name = "showTurrets", key = "radar.show-turrets", type = "std::uint8_t" },
+    { name = "showDistances", key = "radar.show-distances", type = "std::uint8_t" },
+]
+constants = [
+    { name = "WindowId", key = "radar.window-id", type = "std::int32_t", note = "the UI manager's id of the radar" },
+]
+functions = [
+    { name = "SlideLine", key = "radar.line-slide", returns = "void", parameters = "const void* line, std::int32_t show", registers = ["esi"], note = "a distance line's slide in or out (a line record: its window at radar.line-window)" },
+]
+
+[[class]]
+name = "DragDropItemsWnd"
+source = 'truxx\game\uiWindows\CharWindows\DragDropItemsWnd.cpp'
+source-guessed = true
+base = "Wnd"
+globals = [
+    { name = "DragWindow", key = "inventory-ui.drag-window", type = "void*", note = "the window of an item being dragged; null: none" },
+]
+
+[[class]]
+name = "ItemWnd"
+source = 'truxx\game\uiWindows\CharWindows\ItemWnd.cpp'
+source-guessed = true
+base = "DragDropItemsWnd"
+fields = [
+    { name = "state", key = "item-window.state", type = "std::int32_t", note = "StateSuitable: highlighted for the item under the mouse" },
+    { name = "highlightPane", key = "item-window.highlight-pane", type = "const char*", note = "its highlight's pane in the frames file (a string object, its char* first)" },
+    { name = "objectId", key = "item-window.object-id", type = "std::int32_t", note = "the object in the slot, -1: none" },
+]
+constants = [
+    { name = "StateSuitable", key = "item-window.state-suitable", type = "std::int32_t" },
+]
+
+[[class]]
+name = "InfoWnd"
+source = 'truxx\game\uiWindows\MainWindows\InfoWnd.cpp'
+source-guessed = true
+base = "Wnd"
+fields = [
+    { name = "linesBegin", key = "item-info.lines-begin", type = "InfoLine*", note = "its first line (InfoLine::Size bytes each)" },
+    { name = "linesEnd", key = "item-info.lines-end", type = "InfoLine*", note = "past the last" },
+]
+
+[[class]]
+name = "ItemInfoWnd"
+source = 'truxx\game\uiWindows\MainWindows\ItemInfoWnd.cpp'
+source-guessed = true
+base = "InfoWnd"
+fields = [
+    { name = "itemKind", key = "item-info.item-kind", type = "std::int32_t", note = "0 an ItemDesc's item, 1 an item slot's" },
+    { name = "slotWindow", key = "item-info.slot-window", type = "ItemWnd*", note = "the slot of item kind 1" },
+]
+constants = [
+    { name = "WindowId", key = "item-info.window-id", type = "std::int32_t", note = "the UI manager's id of the item tooltip" },
+    { name = "TextColor", key = "item-info.text-color", type = "std::uint32_t", note = "every line" },
+    { name = "NameColor", key = "item-info.name-color", type = "std::uint32_t", note = "the item's name" },
+    { name = "WarningColor", key = "item-info.warning-color", type = "std::uint32_t", note = "NotCompatible, TooRich, Broken, NoAmmo" },
+]
+functions = [
+    { name = "MeasureLine", key = "item-info.line-measure", returns = "void", parameters = "void* line", registers = ["esi"], note = "a tooltip line sized to its text" },
+    { name = "ShowSlot", key = "item-info.show-slot", returns = "void", parameters = "ItemInfoWnd* window, std::int32_t objectId, ItemWnd* slot", registers = ["esi"], note = "the tooltip of a slot's item; it releases one reference of the slot" },
+]
+
+[[class]]
+name = "CMiracle3d"
+source = 'truxx\game\CMiracle3d.cpp'
+source-guessed = true
+fields = [
+    { name = "rootWindow", key = "ui.root-window", type = "std::byte", count = 1, note = "its root window lies here, inside it: the parent of every shown top window (take its address)" },
+    { name = "cursor", key = "game.application-cursor", type = "std::int32_t", count = 2, note = "the game's cursor, screen pixels" },
+    { name = "cinematic", key = "game.cinematic", type = "Cinematic*", note = "the cinematic camera" },
+    { name = "cameraYaw", key = "game.camera-yaw", type = "float", note = "radians, -pi..pi" },
+    { name = "cameraPitch", key = "game.camera-pitch", type = "float", note = "radians" },
+    { name = "uiManager", key = "ui.manager-offset", type = "TruxxUiManager*", note = "null before the game made it" },
+    { name = "profileManager", key = "profiles.manager-offset", type = "ProfileManager*", note = "the player profiles' manager" },
+    { name = "animatedModels", key = "model-window.animated-models", type = "AnimatedModelsServer*", note = "the animated models' server" },
+    { name = "soundSystem", key = "sound.system-offset", type = "void*", note = "the sound system (its function table +0x2C: whether a sound plays)" },
+    { name = "input", key = "game.application-input", type = "void*", note = "the input plugin's object ([input])" },
+    { name = "version", key = "game.application-version", type = "const char*", note = "the build's text (GetVersion)" },
+    { name = "paused", key = "game.application-paused", type = "std::uint8_t", note = "paused by the pause hook's function" },
+    { name = "gameMode", key = "game.application-game-mode", type = "std::int32_t" },
+    { name = "menuBackdrop", key = "game.application-menu-backdrop", type = "std::uint8_t", note = "the frame shows a saved picture of the world" },
+    { name = "menuBackdropSaved", key = "game.application-menu-backdrop-saved", type = "std::uint8_t", note = "that picture was saved" },
+    { name = "renderEnabled", key = "game.application-render-enabled", type = "std::uint8_t", note = "the frames are rendered" },
+    { name = "cameraView", key = "game.camera-view", type = "std::byte", note = "the camera's view, an object from here (camera-view-look-at runs on it)" },
+    { name = "cameraPosition", key = "game.camera-position", type = "float", count = 3, note = "the player's camera" },
+    { name = "cameraLookAt", key = "game.camera-look-at", type = "float", count = 3 },
+    { name = "cameraMode", key = "game.camera-mode", type = "std::int32_t", note = "2 driving" },
+    { name = "gameImpulse", key = "game-impulse.application-offset", type = "GameImpulse*", note = "the impulse manager: the keys' bindings and states" },
+]
+virtuals = [
+    { name = "IsInGame", key = "target-info.is-in-game-function", returns = "bool", parameters = "", note = "the game mode is GS_GAME" },
+    { name = "Pick", key = "target-info.pick-function", returns = "bool", parameters = "float* point, std::uintptr_t* node", note = "the ray from the camera: the hit point and the physics node hit (null: nothing)" },
+]
+functions = [
+    { name = "Post", key = "game.post-message", returns = "void", parameters = "std::uint32_t message, std::int32_t first, std::int32_t second, std::int32_t third, std::int32_t fourth, const void* text, const void* data", note = "PostMessage: handled at a later frame; text an engine string, data 7 int32 the message copies" },
+    { name = "Send", key = "game.send-message", returns = "std::int32_t", parameters = "std::uint32_t message, std::int32_t first, std::int32_t second, std::int32_t third, std::int32_t fourth, const void* text, const void* data", note = "SendMessage: Post's arguments, handled at once" },
+    { name = "LoadMap", key = "game.load-map", returns = "std::uint8_t", parameters = "CMiracle3d* application, const String* mapName, std::int32_t first, std::int32_t second, std::int32_t third", registers = ["ecx", "eax"], note = "a level loaded by its name" },
+]
+globals = [
+    { name = "Instance", key = "ui.application-variable", type = "CMiracle3d*", note = "the application object (null before the game made it)" },
+]
+
+[[class]]
+name = "Cinematic"
+source = 'truxx\engine\Cinematic.cpp'
+fields = [
+    { name = "state", key = "cinematic.state", type = "std::int32_t", note = "the phase, 0..4" },
+    { name = "pathsQueued", key = "cinematic.path", type = "std::int32_t", note = "the camera paths queued after the playing one" },
+    { name = "playing", key = "cinematic.playing", type = "std::int32_t", note = "not 0 while a camera path plays (Lua InPlay)" },
+]
+constants = [
+    { name = "ItemFadeOut", key = "cinematic.item-fade-out", type = "std::int32_t", note = "GetItemTime's which of the fade-out time" },
+]
+functions = [
+    { name = "GetItemTime", key = "cinematic.item-time", returns = "float", parameters = "std::int32_t which", note = "the playing camera item's time of a kind (ItemFadeOut: its fade-out)" },
+    { name = "GetPathTimeLeft", key = "cinematic.path-time-left", returns = "float", parameters = "", note = "the playing camera path's time left, -1 when none plays" },
+]
+
+[[class]]
+name = "CinemaPanel"
+source = 'truxx\game\uiWindows\MiscWindows\CinemaPanel.cpp'
+base = "Wnd"
+fields = [
+    { name = "linesQueued", key = "cinema-panel.lines-queued", type = "std::int32_t", note = "the lines queued (its deque's size)" },
+    { name = "lineShown", key = "cinema-panel.line-shown", type = "std::uint8_t", note = "a line is shown" },
+]
+functions = [
+    { name = "Find", key = "cinema-panel.find", returns = "CinemaPanel*", parameters = "", convention = "stdcall", note = "the UI manager's cinema panel, null without one" },
+]
+
+[[class]]
+name = "CompositeObj"
+source = 'truxx\Server\Objects\Base\CompositeObj.cpp'
+base = "Obj"
+fields = [
+    { name = "membersBegin", key = "composite-obj.members-begin", type = "Obj**", note = "its first member" },
+    { name = "membersEnd", key = "composite-obj.members-end", type = "Obj**" },
+    { name = "timerOn", key = "composite-obj.timer-on", type = "std::uint8_t" },
+    { name = "timer", key = "composite-obj.timer", type = "float", note = "seconds left" },
+    { name = "timerUnseen", key = "composite-obj.timer-unseen", type = "std::uint8_t", note = "removed only on a frame its model was not drawn in" },
+]
+
+[[class]]
+name = "BreakableObject"
+source = 'truxx\Server\Objects\BreakableObject.cpp'
+base = "SimplePhysicObj"
+fields = [
+    { name = "destroyable", key = "breakable-object.destroyable", type = "std::int32_t", note = "its prototype's Destroyable" },
+    { name = "state", key = "breakable-object.state", type = "std::int32_t", note = "0 standing, 1 knocked loose, 2 destroyed" },
+]
+
+[[class]]
+name = "StaticAutoGun"
+source = 'truxx\Server\Objects\StaticAutoGun.cpp'
+base = "ComplexPhysicObj"
+fields = [
+    { name = "health", key = "static-auto-gun.health", type = "float" },
+    { name = "healthMinimum", key = "static-auto-gun.health-minimum", type = "float", note = "0; it dies at it" },
+    { name = "target", key = "static-auto-gun.target", type = "std::int32_t", note = "the object id it aims at, -1: none" },
+]
+
+[[class]]
+name = "DummyObject"
+source = 'truxx\Server\Objects\DummyObject.cpp'
+base = "SimplePhysicObj"
+fields = [
+    { name = "modelName", key = "dummy-object.model-name", type = "const char*", note = "the model it shows (a string object, its char* first)" },
+]
+
+[[class]]
+name = "SgNodeObj"
+source = 'truxx\Server\Objects\SgNodeObj.cpp'
+base = "Obj"
+fields = [
+    { name = "nodeName", key = "sg-node-object.node-name", type = "const char*", note = "the scene-graph node it shows (a string object, its char* first)" },
+    { name = "scale", key = "sg-node-object.scale", type = "float", note = "1: its own size" },
+]
+
+[[class]]
+name = "InfectionZone"
+source = 'truxx\Server\Objects\InfectionZone.cpp'
+base = "Obj"
+fields = [
+    { name = "spawnWait", key = "infection-zone.spawn-wait", type = "float", note = "seconds before the next spawn" },
+    { name = "spawnTimer", key = "infection-zone.spawn-timer", type = "float", note = "seconds counted up to spawnWait" },
+]
+
+[[class]]
+name = "Location"
+source = 'truxx\Server\Objects\Location.cpp'
+base = "SimplePhysicObj"
+fields = [
+    { name = "passageAddress", key = "location.passage-address", type = "const char*", note = "an exit's \"<map> <arrival>\" (a string object, its char* first)" },
+    { name = "exitLocation", key = "location.exit-location", type = "const char*", note = "an arrival's exit (a string object, its char* first)" },
+]
+functions = [
+    { name = "ContainsObject", key = "location.contains-object", returns = "bool", parameters = "std::int32_t objectId", note = "the object is inside it" },
+]
+
+[[class]]
+name = "Npc"
+source = 'truxx\Server\Objects\Npc.cpp'
+base = "Obj"
+fields = [
+    { name = "spokenCount", key = "dialogs.npc-spoken-count", type = "std::int32_t", note = "Lua GetSpokenCount" },
+    { name = "noTownJobs", key = "dialogs.npc-no-town-jobs", type = "std::int32_t", note = "nonzero: it offers no town job" },
+]
+
+[[class]]
+name = "PrototypeInfo"
+source = 'truxx\Server\Objects\Base\PrototypeInfo.cpp'
+fields = [
+    { name = "name", key = "prototypes.name", type = "const char*", note = "the prototype's name (a string object, its char* first)" },
+    { name = "resourceType", key = "prototypes.resource-type", type = "std::int32_t", note = "what a town's resource coefficients go by" },
+    { name = "abstract", key = "prototypes.abstract", type = "std::uint8_t", note = "1: only a parent of others, nothing is made of it" },
+    { name = "parentName", key = "prototypes.parent-name", type = "const char*", note = "ParentPrototype (a string object, its char* first; empty: none)" },
+    { name = "price", key = "prototypes.price", type = "std::int32_t", note = "its Price" },
+    { name = "classDescriptor", key = "prototypes.class-descriptor", type = "std::uintptr_t", note = "the class registry's descriptor of the class its objects are made of" },
+]
+virtuals = [
+    { name = "GetPrice", key = "prototypes.function-get-price", returns = "std::int32_t", parameters = "" },
+]
+
+[[class]]
+name = "Player"
+source = 'truxx\Server\Objects\Player.cpp'
+base = "Obj"
+fields = [
+    { name = "money", key = "player.money", type = "std::int32_t", note = "never below 0" },
+    { name = "vehicleId", key = "player.vehicle-id", type = "std::int32_t", note = "its truck's object id, -1: none; what every \"player's truck\" reads (EngineProtocol's stand-in writes another's here)" },
+    { name = "target", key = "player.target", type = "std::int32_t", note = "the object id of its target, -1: none" },
+]
+functions = [
+    { name = "GetVehicle", key = "player.get-vehicle", returns = "Vehicle*", parameters = "", note = "the vehicle of vehicleId; null without one, or dead, removed or in a repository" },
+]
+globals = [
+    { name = "Instance", key = "player.player-variable", type = "Player*", note = "g_Player (null without a level)" },
+]
+
+[[class]]
+name = "Shell"
+source = 'truxx\Server\Objects\Base\Shell.cpp'
+base = "SimplePhysicObj"
+
+[[class]]
+name = "Bullet"
+source = 'truxx\Server\Objects\Guns\Bullet.cpp'
+base = "Shell"
+virtuals = [
+    { name = "SetDirection", key = "gun.bullet-function-set-direction", returns = "void", parameters = "const float* direction", note = "its ray's direction" },
+]
+
+[[class]]
+name = "Building"
+source = 'truxx\Server\Objects\Building.cpp'
+base = "Obj"
+
+[[class]]
+name = "Workshop"
+source = 'truxx\Server\Objects\Workshop.cpp'
+base = "Building"
+fields = [
+    { name = "articlesHead", key = "workshop.articles-head", type = "ArticleNode*", note = "what the town trades, std::map<prototype id, Article>: its head node" },
+    { name = "articlesSize", key = "workshop.articles-size", type = "std::uint32_t" },
+    { name = "originalObjects", key = "workshop.original-objects", type = "std::byte", count = 1, note = "a std::vector<int> (StdVector: take its address): the object ids of its storages' own offer" },
+]
+constants = [
+    { name = "FuelUnitPrice", key = "workshop.fuel-unit-price", type = "std::int32_t", note = "what one unit of fuel costs" },
+    { name = "SkinPrice", key = "workshop.skin-price", type = "std::int32_t", note = "what a skin costs" },
+]
+functions = [
+    { name = "GetWareSellPrice", key = "workshop.ware-sell-price", returns = "std::int32_t", parameters = "std::int32_t ware", note = "what the player gets for one of the ware (a prototype id)" },
+    { name = "SellWares", key = "workshop.sell-wares", returns = "bool", parameters = "std::int32_t ware, std::int32_t count", note = "the shop's stock goes down and the player's statistic counts them (the wares themselves the caller makes)" },
+    { name = "GetStorage", key = "workshop.get-storage", returns = "GeomRepository*", parameters = "std::int32_t kind", note = "null: none of that kind" },
+    { name = "GetTownRepairCoefficient", key = "workshop.town-repair-coefficient", returns = "float", parameters = "VehiclePart* part", note = "the town's coefficient of the part's repair" },
+    { name = "GetPartRepairPrice", key = "workshop.part-repair-price", returns = "std::int32_t", parameters = "Obj* part", note = "what the part's full repair costs" },
+    { name = "GetChassisRepairUnitPrice", key = "workshop.chassis-repair-unit-price", returns = "float", parameters = "", note = "one unit of the player's truck's hull repair; -1 without a truck" },
+    { name = "RoundPrice", key = "workshop.round-price", returns = "std::int32_t", parameters = "float price", convention = "stdcall", note = "a service's price as the game rounds it: below 0.0001 nothing, below 1 one, else the nearest whole" },
+    { name = "TownItemBuyPrice", key = "workshop.town-item-buy-price", returns = "std::int32_t", parameters = "std::int32_t townId, std::int32_t objectId", registers = ["eax", "ecx"], note = "what the town asks for the object" },
+    { name = "TownItemSellPrice", key = "workshop.town-item-sell-price", returns = "std::int32_t", parameters = "std::int32_t townId, std::int32_t objectId", registers = ["eax", "ecx"], note = "what the town pays for it" },
+    { name = "MakeVehicleToSell", key = "workshop.make-vehicle-to-sell", returns = "Vehicle*", parameters = "std::int32_t prototype", registers = ["eax"], note = "a try-on truck of the prototype (the interface's VehicleToSell)" },
+    { name = "ClearVehicleToSell", key = "workshop.clear-vehicle-to-sell", returns = "void", parameters = "Vehicle* vehicle", convention = "stdcall", note = "the try-on truck's parts taken off" },
+    { name = "DeleteVehicleToSell", key = "workshop.delete-vehicle-to-sell", returns = "bool", parameters = "std::int32_t vehicleId", registers = ["ecx"], note = "__fastcall: the try-on truck deleted" },
+    { name = "ExchangePart", key = "workshop.exchange-part", returns = "bool", parameters = "void* window, const void* slotName", convention = "stdcall", note = "the trade window's deal of a cabin or basket (slotName an engine string)" },
+    { name = "SellTrunkItems", key = "workshop.sell-trunk-items", returns = "void", parameters = "void* window", convention = "stdcall", note = "the trade window's sold trunk items to the town" },
+    { name = "SellToTown", key = "workshop.sell-to-town", returns = "bool", parameters = "void* window, std::int32_t objectId", convention = "stdcall", note = "the object to the town at its price (window null: the item sale's)" },
+    { name = "RestoreSoldItem", key = "inventory-ui.restore-sold-item", returns = "void", parameters = "Obj* item", registers = ["eax"], note = "a sold item back as the shop keeps what it buys" },
+    { name = "TradeWindowKindOf", key = "workshop.trade-window-kind-of", returns = "std::int32_t", parameters = "std::int32_t objectId", registers = ["ecx"], note = "0 truck, 1 cabin, 2 basket" },
+    { name = "TradeWindowFill", key = "workshop.trade-window-fill", returns = "std::uint32_t", parameters = "void* window, std::int32_t flag", registers = ["eax"], note = "its lists as its opening and refresh make them (bool in al)" },
+    { name = "TradeWindowSum", key = "workshop.trade-window-sum", returns = "std::int32_t", parameters = "void* window, std::int32_t side", registers = ["eax"], note = "the price of a side's chosen items" },
+    { name = "TradeWindowClearItems", key = "workshop.trade-window-clear-items", returns = "void", parameters = "void* items", registers = ["eax"], note = "a std::map<int, ItemDesc*> of the window emptied" },
+]
+globals = [
+    { name = "HealthUnitPrice", key = "workshop.health-unit-price-variable", type = "float", note = "globalproperties.xml Repair HealthUnitPrice" },
+    { name = "CabinSlotName", key = "workshop.cabin-slot-name", type = "String", note = "\"CABIN\": the slot argument of ExchangePart" },
+    { name = "BasketSlotName", key = "workshop.basket-slot-name", type = "String", note = "\"BASKET\"" },
+]
+
+[[class]]
+name = "Article"
+source = 'truxx\Server\Objects\Article.cpp'
+fields = [
+    { name = "prototypeId", key = "article.prototype-id", type = "std::int32_t" },
+    { name = "basePrice", key = "article.base-price", type = "std::uint32_t" },
+    { name = "dispersion", key = "article.dispersion", type = "float", note = "percent" },
+    { name = "externalCoefficient", key = "article.external-coefficient", type = "float" },
+    { name = "randomCoefficient", key = "article.random-coefficient", type = "float" },
+    { name = "dispersionFactor", key = "article.dispersion-factor", type = "float", note = "rolled from dispersion, not saved" },
+    { name = "exported", key = "article.exported", type = "std::uint8_t", note = "the town sells it" },
+    { name = "imported", key = "article.imported", type = "std::uint8_t", note = "the town buys it at the full price" },
+    { name = "amount", key = "article.amount", type = "std::int32_t", note = "in stock" },
+    { name = "maxCount", key = "article.max-count", type = "std::int32_t" },
+    { name = "minCount", key = "article.min-count", type = "std::int32_t" },
+    { name = "amountDynamic", key = "article.amount-dynamic", type = "std::int32_t", note = "1: the stock regenerates" },
+    { name = "priceDynamic", key = "article.price-dynamic", type = "std::int32_t", note = "1: the price follows the stock" },
+    { name = "regenerationPeriod", key = "article.regeneration-period", type = "float", note = "seconds" },
+    { name = "afterLastRegeneration", key = "article.after-last-regeneration", type = "float", note = "seconds" },
+]
+functions = [
+    { name = "GetBuyPrice", key = "article.buy-price", returns = "std::int32_t", parameters = "", note = "what the player pays" },
+    { name = "GetSellPrice", key = "article.sell-price", returns = "std::int32_t", parameters = "", note = "what the player gets" },
+]
+
+[[class]]
+name = "PrototypeManager"
+source = 'truxx\Server\Objects\Base\PrototypeManager.cpp'
+fields = [
+    { name = "prototypesBegin", key = "prototypes.array-begin", type = "PrototypeInfo**", note = "the prototypes by id" },
+    { name = "prototypesEnd", key = "prototypes.array-end", type = "PrototypeInfo**" },
+]
+functions = [
+    { name = "GetShownName", key = "prototypes.shown-name", returns = "void*", parameters = "void* out, std::int32_t prototypeId", note = "the prototype's name as the game shows it, into the engine string out (the caller frees its text); returns out" },
+]
+globals = [
+    { name = "Instance", key = "prototypes.manager-variable", type = "PrototypeManager*" },
+]
+
+[[class]]
+name = "ResourceManager"
+source = 'truxx\Server\ResourceManager.cpp'
+fields = [
+    { name = "resourceTypesBegin", key = "prototypes.resource-types", type = "std::uintptr_t*", note = "the ResourceType objects by id" },
+    { name = "resourceTypesEnd", key = "prototypes.resource-types-end", type = "std::uintptr_t*" },
+]
+constants = [
+    { name = "ResourceTypeName", key = "prototypes.resource-type-name", type = "std::uint32_t", note = "ResourceType -> its Name (a string object, its char* first)" },
+]
+functions = [
+    { name = "IsKindOf", key = "prototypes.resource-is-kind-of", returns = "bool", parameters = "std::int32_t type, std::int32_t ancestor", note = "the resource type is the ancestor or derives from it" },
+]
+globals = [
+    { name = "Instance", key = "prototypes.resource-manager-variable", type = "ResourceManager*" },
+]
+
+[[class]]
+name = "ObjContainer"
+source = 'truxx\Server\Objects\Base\ObjContainer.cpp'
+fields = [
+    { name = "objectTable", key = "objects.table-offset", type = "std::byte", count = 1, note = "its objects by id: a SlotTable (take its address)" },
+    { name = "fullNames", key = "objects.full-names-offset", type = "std::byte", count = 1, note = "std::map<string, string>: an object's name -> its FullName (take its address)" },
+    { name = "gameTime", key = "objects.game-time-offset", type = "std::int64_t", note = "milliseconds, advanced by its update" },
+    { name = "updating", key = "objects.updating-offset", type = "std::uint8_t", note = "set while its update updates the objects" },
+    { name = "removedObjects", key = "objects.removed-objects-offset", type = "std::int32_t*", count = 2, note = "the first and behind the last of the slot indices of the objects removed, not deleted yet" },
+]
+functions = [
+    { name = "DeleteRemovedObjects", key = "objects.delete-removed-objects", returns = "void", parameters = "", note = "the deletion pass: deletes the removed objects (the server's update runs it every frame, a level's load too)" },
+]
+globals = [
+    { name = "Instance", key = "objects.manager-variable", type = "ObjContainer*" },
+]
+
+[[class]]
+name = "SlotTable"
+source = 'truxx\Server\Objects\Base\SlotTable.cpp'
+source-guessed = true
+fields = [
+    { name = "slots", key = "objects.table-slots-offset", type = "std::byte*", note = "SlotTableSlot records of SlotTableSlot::Size bytes, by index" },
+    { name = "firstInUse", key = "objects.table-first-in-use", type = "std::int32_t", note = "index of the first slot in use, -1: none" },
+]
+constants = [
+    { name = "IndexMask", key = "objects.slot-index-mask", type = "std::uint32_t", note = "an id's slot index: id & IndexMask" },
+    { name = "GenerationShift", key = "objects.generation-shift", type = "std::uint32_t", note = "an id's generation: id >> GenerationShift" },
+]
+
+[[class]]
+name = "SlotTableSlot"
+source = 'truxx\Server\Objects\Base\SlotTableSlot.cpp'
+source-guessed = true
+fields = [
+    { name = "nextInUse", key = "objects.slot-next-in-use", type = "std::int32_t", note = "index of the next slot in use, -1: none" },
+    { name = "object", key = "objects.slot-object-offset", type = "Obj*" },
+    { name = "inUse", key = "objects.slot-in-use-offset", type = "std::uint8_t" },
+    { name = "generation", key = "objects.slot-generation-offset", type = "std::int32_t", note = "the generation of the id that holds it" },
+]
+constants = [
+    { name = "Size", key = "objects.slot-size", type = "std::uint32_t" },
+]
+
+[[class]]
+name = "MemoryManager"
+source = 'core\MemoryManager.cpp'
+source-guessed = true
+constants = [
+    { name = "FreeFunction", key = "memory.free-function", type = "std::uint32_t", note = "function table offset: void __fastcall Free(void* memory, int, int) - not a method, ecx is the memory" },
+]
+virtuals = [
+    { name = "GetTimer", key = "memory.timer-function", returns = "Timer*", parameters = "", note = "the game timer" },
+    { name = "GetConsoleVariables", key = "memory.console-variables-function", returns = "std::byte*", parameters = "", note = "the console variables' table" },
+    { name = "CreateObject", key = "ui.core-create-object-function", returns = "void*", parameters = "const char* className", note = "a new object of the class (reference count 0); null: no such class" },
+    { name = "CreateXmlFile", key = "ui.core-create-xml-file-function", returns = "XmlFile*", parameters = "", note = "a new, empty XmlFile" },
+]
+globals = [
+    { name = "Instance", key = "memory.manager-variable", type = "MemoryManager*" },
+]
+
+[[class]]
+name = "String"
+source = 'stringm3d.h'
+source-guessed = true
+fields = [
+    { name = "text", key = "string.text", type = "const char*", note = "the inline buffer for a short or empty text; null reads as empty" },
+    { name = "capacity", key = "string.capacity", type = "std::uint32_t", note = "the allocated text's size; 0: the text is the inline buffer" },
+    { name = "inlineText", key = "string.inline-text", type = "std::byte", count = 4, note = "a short text's own buffer" },
+]
+functions = [
+    { name = "Assign", key = "string.assign", returns = "String*", parameters = "const String* other", note = "copies other's text; an empty one frees the text" },
+    { name = "Construct", key = "string.construct", returns = "String*", parameters = "const char* value", note = "the constructor (null: empty)" },
+]
+
+[[class]]
+name = "Timer"
+source = 'core\Timer.cpp'
+source-guessed = true
+fields = [
+    { name = "time", key = "timer.time", type = "std::int32_t", note = "milliseconds, advanced by speed" },
+    { name = "speed", key = "timer.speed", type = "float", note = "1 normally, 0 while the application is paused" },
+]
+
+[[class]]
+name = "ConsoleVariables"
+source = 'core\ConsoleVariables.cpp'
+source-guessed = true
+constants = [
+    { name = "AiEnemiesRammingDamageCoeff", key = "memory.ai-enemies-ramming-damage-coeff", type = "std::uint32_t", note = "a ConsoleVariable's offset in the table: ai_enemies_ramming_damage_coeff" },
+    { name = "MusEnable", key = "sound.music-enable-variable", type = "std::uint32_t", note = "mus_Enable (a flag)" },
+    { name = "MusVolume", key = "sound.music-volume-variable", type = "std::uint32_t", note = "mus_Volume" },
+    { name = "SndEnable", key = "sound.sound-enable-variable", type = "std::uint32_t", note = "snd_Enable (a flag): speech and effects" },
+    { name = "SpeechVolume", key = "sound.speech-volume-variable", type = "std::uint32_t" },
+    { name = "EffectsVolume", key = "sound.effects-volume-variable", type = "std::uint32_t" },
+]
+
+[[class]]
+name = "ConsoleVariable"
+source = 'core\ConsoleVariable.cpp'
+source-guessed = true
+fields = [
+    { name = "type", key = "memory.console-variable-type", type = "std::int32_t", note = "FloatType, FlagType (the value a byte), else an int" },
+    { name = "value", key = "memory.console-variable-value", type = "std::byte", count = 4, note = "a float, a byte or an int32 by its type" },
+]
+constants = [
+    { name = "FloatType", key = "memory.console-variable-float-type", type = "std::int32_t", note = "type: the value is a float" },
+    { name = "FlagType", key = "memory.console-variable-flag-type", type = "std::int32_t", note = "type: the value is a byte" },
+]
+
+[[class]]
+name = "Path"
+source = 'truxx\Server\Objects\Path.cpp'
+source-guessed = true
+fields = [
+    { name = "pointsBegin", key = "town.path-points-begin", type = "std::byte*", note = "its points, 8 bytes each (x, z)" },
+    { name = "pointsEnd", key = "town.path-points-end", type = "std::byte*" },
+]
+
+[[class]]
+name = "Relationship"
+source = 'truxx\Server\Relationship.cpp'
+fields = [
+    { name = "minimum", key = "relationship.minimum", type = "std::int32_t", note = "the smallest side (MinPlayerID)" },
+    { name = "maximum", key = "relationship.maximum", type = "std::int32_t", note = "the largest side (MaxPlayerID)" },
+]
+functions = [
+    { name = "GetRelationship", key = "town.get-relationship", returns = "std::int32_t", parameters = "std::int32_t belong1, std::int32_t belong2", note = "the threshold the sides' tolerance reaches (enemy, neutral, ally)" },
+    { name = "GetTolerance", key = "relationship.get-tolerance", returns = "float", parameters = "std::int32_t belong1, std::int32_t belong2", note = "the current matrix's cell; a side to itself the own tolerance, outside the range 0" },
+]
+globals = [
+    { name = "Instance", key = "town.relationship-manager-variable", type = "Relationship*" },
+]
+
+[[class]]
+name = "DamageInfo"
+source = 'truxx\Server\Objects\Base\DamageInfo.cpp'
+source-guessed = true
+fields = [
+    { name = "sourceId", key = "objects.damage-info-source-offset", type = "std::int32_t", note = "what does the damage, -1: none" },
+    { name = "damagerId", key = "objects.damage-info-damager-offset", type = "std::int32_t", note = "what hit: the shell, the blast, a ramming vehicle" },
+    { name = "amount", key = "objects.damage-info-amount-offset", type = "float", note = "before the target's armor" },
+    { name = "type", key = "objects.damage-info-type-offset", type = "std::int32_t" },
+    { name = "partName", key = "objects.damage-info-part-name-offset", type = "const char*", note = "the hit part's slot name (a string object, its char* first)" },
+    { name = "hit", key = "objects.damage-info-hit-offset", type = "float", count = 9, note = "the hit point and two directions" },
+    { name = "decal", key = "objects.damage-info-decal-offset", type = "std::int32_t", note = "handed to the hit group's decal" },
+]
+constants = [
+    { name = "TypeWithoutHitMarks", key = "objects.damage-type-without-hit-marks", type = "std::int32_t", note = "a type Vehicle::Damage leaves no hit marks for" },
+    { name = "Size", key = "objects.damage-info-size", type = "std::uint32_t", note = "the record's bytes, as the game's own callers hold it" },
+]
+
+[[class]]
+name = "VehiclePrototypeInfo"
+source = 'truxx\Server\Objects\Base\VehiclePrototypeInfo.cpp'
+source-guessed = true
+base = "PrototypeInfo"
+fields = [
+    { name = "slotNames", key = "vehicle-prototype.slot-names", type = "std::byte", count = 1, note = "a vector of its part slot names, engine strings (take its address; SlotNamesBegin / End inside it)" },
+    { name = "cameraHeight", key = "vehicle-prototype.camera-height", type = "float", note = "CameraHeight: how far above the vehicle the camera looks" },
+]
+constants = [
+    { name = "SlotNamesBegin", key = "vehicle-prototype.slot-names-begin", type = "std::uint32_t", note = "slotNames -> its first entry" },
+    { name = "SlotNamesEnd", key = "vehicle-prototype.slot-names-end", type = "std::uint32_t", note = "slotNames -> behind its last" },
+    { name = "SlotNameSize", key = "vehicle-prototype.slot-name-size", type = "std::uint32_t", note = "an entry: an engine string" },
+    { name = "SlotResource", key = "vehicle-prototype.slot-resource", type = "std::uint32_t", note = "a slot description -> int32 the resource type of the parts it takes" },
+]
+functions = [
+    { name = "GetSlotDescription", key = "vehicle-prototype.slot-description", returns = "std::byte*", parameters = "const void* slotName", note = "the slot's description in its slot tree; null: none" },
+]
+
+[[class]]
+name = "VehiclePartPrototypeInfo"
+source = 'truxx\Server\Objects\Base\VehiclePartPrototypeInfo.cpp'
+source-guessed = true
+base = "PrototypeInfo"
+fields = [
+    { name = "repairCoefficient", key = "workshop.chassis-repair-coefficient", type = "float", note = "RepairCoef" },
+]
+
+[[class]]
+name = "FloatProperty"
+source = 'truxx\Server\Objects\Base\FloatProperty.cpp'
+source-guessed = true
+functions = [
+    { name = "Set", key = "workshop.set-float-property", returns = "void", parameters = "float value", note = "the value, its listeners told" },
+]
+
+[[class]]
+name = "GameUiManager"
+source = 'truxx\engine\ui\GameUiManager.cpp'
+virtuals = [
+    { name = "GetWindow", key = "ui.manager-base-get-window-function", returns = "Wnd**", parameters = "Wnd** window, std::int32_t windowId", note = "the window under the id into window, a counted reference (null: none); returns window" },
+]
+
+[[class]]
+name = "TruxxUiManager"
+source = 'truxx\game\TruxxUiManager.cpp'
+fields = [
+    { name = "dynamicDialogsPath", key = "ui.manager-dynamic-dialogs-path", type = "const char*", note = "the towns' jobs' dialogs file (a string object, its char* first)" },
+    { name = "currentTown", key = "ui.manager-current-town", type = "std::int32_t", note = "the town windows' town, -1: none" },
+    { name = "gameUiManager", key = "ui.manager-base-offset", type = "std::byte", count = 1, note = "its GameUiManager base, not at 0 (take its address)" },
+    { name = "repliesManager", key = "dialogs.replies-manager", type = "RepliesManager*" },
+]
+virtuals = [
+    { name = "AddWindow", key = "ui.manager-add-window-function", returns = "std::int32_t", parameters = "Wnd* window, std::int32_t* windowId, std::int32_t flag, std::int32_t show", note = "the window a counted reference by value: the function gives it back; 0: refused" },
+    { name = "SetVisible", key = "ui.manager-set-visible-function", returns = "std::int32_t", parameters = "std::int32_t windowId, std::int32_t visible, std::int32_t modal, std::int32_t modalShow, std::int32_t zero, std::int32_t* result" },
+    { name = "GetWindowId", key = "ui.manager-window-id-function", returns = "std::int32_t", parameters = "const String* windowName" },
+    { name = "MessageBox", key = "ui.manager-message-box-function", returns = "std::int32_t", parameters = "const String* caption, const String* message, std::int32_t buttons, std::int32_t zero" },
+    { name = "AddFadingMessageById", key = "ui.manager-add-fading-message-by-id-function", returns = "void", parameters = "const String* textId, const void* parameters", note = "parameters: a std::vector<AIParam>" },
+    { name = "GetSavesManager", key = "profiles.ui-manager-saves-manager-function", returns = "void*", parameters = "" },
+    { name = "GetLevelInfoManager", key = "map-visibility.get-manager-function", returns = "LevelInfoManager*", parameters = "", note = "the levels' map visibility" },
+    { name = "GetCinemaLines", key = "cinema-lines.container-function", returns = "void*", parameters = "", note = "the cinematic lines' records" },
+    { name = "GetNavPointManager", key = "nav-points.get-manager-function", returns = "NavPointManager*", parameters = "", note = "every level's nav points" },
+]
+
+[[class]]
+name = "UiSystem"
+source = 'truxx\engine\ui\UiSystem.cpp'
+source-guessed = true
+functions = [
+    { name = "PlaySound", key = "ui.play-sound", returns = "std::int32_t", parameters = "const String* name, const bool* looped", note = "looped null: the sound's own; -1: not played" },
+    { name = "IsWindowAlive", key = "ui.is-window-alive", returns = "bool", parameters = "Wnd* window, std::int32_t depth", note = "the dispatcher's check of a message's sender and target (with -1)" },
+    { name = "MeasureText", key = "ui.measure-text", returns = "float*", parameters = "float* out, const String* text, std::int32_t font, std::int32_t wrap, float width", note = "out: the width and height the text takes in the font (one line with wrap 0)" },
+]
+globals = [
+    { name = "Instance", key = "ui.system-variable", type = "UiSystem*" },
+]
+
+[[class]]
+name = "ImageWnd"
+source = 'truxx\engine\ui\ImageWnd.cpp'
+source-guessed = true
+base = "Wnd"
+
+[[class]]
+name = "ModelWnd"
+source = 'truxx\game\uiWindows\ModelWnd.cpp'
+source-guessed = true
+base = "ImageWnd"
+fields = [
+    { name = "model", key = "model-window.model", type = "AnimModel*", note = "the model shown, null: none" },
+    { name = "animation", key = "model-window.animation", type = "void*", note = "the model's animation player, made by set-model" },
+    { name = "skin", key = "model-window.skin", type = "std::int32_t", note = "the file's modelCfg: the body parts (0 after set-model)" },
+    { name = "scale", key = "model-window.scale", type = "float", count = 3, note = "the layout's ModelScale" },
+    { name = "translation", key = "model-window.translation", type = "float", count = 3, note = "the layout's ModelTranslation" },
+    { name = "rotation", key = "model-window.rotation", type = "float", count = 4, note = "the layout's ModelRotation (x y z w)" },
+]
+
+[[class]]
+name = "AnimModel"
+source = 'truxx\engine\AnimModel.cpp'
+source-guessed = true
+fields = [
+    { name = "textureSetsBegin", key = "model-window.texture-sets", type = "std::byte*", note = "TextureSetSize bytes each" },
+    { name = "textureSetsEnd", key = "model-window.texture-sets-end", type = "std::byte*" },
+    { name = "allSkins", key = "animated-models.model-all-skins", type = "std::uint8_t", note = "all its skins (else a set of them)" },
+    { name = "resetsSkinTextures", key = "animated-models.model-resets-skin-textures", type = "std::uint8_t", note = "the animated models' apply resets its skin textures" },
+    { name = "skinPartsBegin", key = "model-window.skin-parts", type = "std::byte*", note = "SkinPartSize bytes each" },
+    { name = "skinPartsEnd", key = "model-window.skin-parts-end", type = "std::byte*" },
+    { name = "skinCount", key = "model-window.skin-count", type = "std::uint32_t" },
+]
+constants = [
+    { name = "TextureSetSize", key = "model-window.texture-set-size", type = "std::uint32_t" },
+    { name = "SkinPartSize", key = "model-window.skin-part-size", type = "std::uint32_t" },
+    { name = "SkinPartVariants", key = "model-window.skin-part-variants", type = "std::uint32_t", note = "a skin part -> its first variant" },
+    { name = "SkinPartVariantsEnd", key = "model-window.skin-part-variants-end", type = "std::uint32_t" },
+    { name = "SkinPartVariantSize", key = "model-window.skin-part-variant-size", type = "std::uint32_t" },
+]
+functions = [
+    { name = "ApplyStates", key = "vehicle-part.apply-states", returns = "void", parameters = "void* instance", note = "an instance's state bytes, one per skin part (a vehicle part's damage group), put on that instance" },
+    { name = "ApplyStateNodes", key = "vehicle-part.apply-state-nodes", returns = "void", parameters = "void* instance", note = "the same for the instance's nodes" },
+]
+
+[[class]]
+name = "ItemDesc"
+source = 'truxx\Server\ItemDesc.cpp'
+source-guessed = true
+fields = [
+    { name = "prototypeId", key = "inventory-ui.item-desc-prototype-id", type = "std::int32_t", note = "wares (kind 0): their prototype" },
+    { name = "objectId", key = "inventory-ui.item-desc-object-id", type = "std::int32_t", note = "an object (kind 1): its id" },
+    { name = "count", key = "inventory-ui.item-desc-count", type = "std::int32_t", note = "wares: their amount (an object is one)" },
+    { name = "kind", key = "inventory-ui.item-desc-kind", type = "std::int32_t", note = "0 wares, 1 an object" },
+    { name = "place", key = "repository.item-desc-place", type = "std::int32_t", count = 2, note = "its place in the grid, -1 -1: none" },
+]
+constants = [
+    { name = "Size", key = "repository.item-desc-size", type = "std::uint32_t", note = "a repository's item record" },
+]
+functions = [
+    { name = "Construct", key = "repository.item-desc-of-object", returns = "ItemDesc*", parameters = "std::int32_t object", note = "an item of that object: kind 1, no repository, place -1 -1" },
+]
+
+[[class]]
+name = "Health"
+source = 'truxx\Server\Objects\Base\Health.cpp'
+source-guessed = true
+functions = [
+    { name = "GetShare", key = "inventory-ui.health-share", returns = "float", parameters = "", note = "its value of its maximum, 0 for a maximum below 0.001" },
+]
+
+[[class]]
+name = "ButtonWnd"
+source = 'truxx\engine\ui\ButtonWnd.cpp'
+source-guessed = true
+base = "Wnd"
+
+[[class]]
+name = "CheckWnd"
+source = 'truxx\engine\ui\CheckWnd.cpp'
+source-guessed = true
+base = "ButtonWnd"
+fields = [
+    { name = "state", key = "options.check-state", type = "std::int32_t", note = "0: unchecked" },
+]
+functions = [
+    { name = "SetChecked", key = "options.check-set-checked", returns = "void", parameters = "std::int32_t checked" },
+]
+
+[[class]]
+name = "SliderWnd"
+source = 'truxx\engine\ui\SliderWnd.cpp'
+source-guessed = true
+base = "Wnd"
+fields = [
+    { name = "position", key = "options.slider-position", type = "std::int32_t" },
+]
+virtuals = [
+    { name = "SetPosition", key = "options.slider-set-position-function", returns = "void", parameters = "std::int32_t value" },
+    { name = "SetRange", key = "options.slider-set-range-function", returns = "void", parameters = "std::int32_t minimum, std::int32_t maximum" },
+]
+
+[[class]]
+name = "ComboBoxWnd"
+source = 'truxx\engine\ui\ComboBoxWnd.cpp'
+source-guessed = true
+base = "Wnd"
+virtuals = [
+    { name = "AddItem", key = "options.combo-add-item-function", returns = "std::int32_t", parameters = "const String* text", note = "its index" },
+    { name = "GetSelected", key = "options.combo-selected-function", returns = "std::int32_t", parameters = "", note = "-1: none" },
+    { name = "Select", key = "options.combo-select-function", returns = "void", parameters = "std::int32_t index" },
+    { name = "GetCount", key = "options.combo-count-function", returns = "std::int32_t", parameters = "" },
+    { name = "GetItemData", key = "options.combo-item-data-function", returns = "std::int32_t", parameters = "std::int32_t index" },
+    { name = "Clear", key = "options.combo-clear-function", returns = "void", parameters = "" },
+]
+
+[[class]]
+name = "ModalWnd"
+source = 'truxx\engine\ui\ModalWnd.cpp'
+source-guessed = true
+base = "Wnd"
+
+[[class]]
+name = "OptionsWnd"
+source = 'truxx\game\uiWindows\OptionsWnd.cpp'
+source-guessed = true
+base = "ModalWnd"
+fields = [
+    { name = "currentTab", key = "options.current-tab", type = "std::int32_t", note = "NoTab: none" },
+]
+constants = [
+    { name = "NoTab", key = "options.no-tab", type = "std::int32_t" },
+]
+virtuals = [
+    { name = "SelectNoTab", key = "options.select-no-tab-function", returns = "void", parameters = "", note = "its page leaves as for another tab" },
+]
+
+[[class]]
+name = "QuestStateManager"
+source = 'truxx\Server\Quests\QuestStateManager.cpp'
+source-guessed = true
+fields = [
+    { name = "statesBegin", key = "quests.quest-states-begin", type = "QuestState**", note = "the quest states by quest id" },
+    { name = "statesEnd", key = "quests.quest-states-end", type = "QuestState**" },
+]
+functions = [
+    { name = "FindState", key = "quests.find-quest-state", returns = "QuestState*", parameters = "const char* questName", note = "null: no such quest" },
+]
+globals = [
+    { name = "Instance", key = "quests.quest-state-manager-variable", type = "QuestStateManager*" },
+]
+
+[[class]]
+name = "QuestState"
+source = 'truxx\Server\Quests\QuestState.cpp'
+source-guessed = true
+fields = [
+    { name = "questId", key = "quests.quest-state-id", type = "std::int32_t" },
+    { name = "completeStatus", key = "quests.quest-state-complete-status", type = "std::int32_t", note = "0 not complete, 1 complete, 2 failed" },
+    { name = "taken", key = "quests.quest-state-taken", type = "std::uint8_t" },
+    { name = "canBeGiven", key = "quests.quest-state-can-be-given", type = "std::uint8_t" },
+    { name = "takeTime", key = "quests.quest-state-take-time", type = "std::int64_t", note = "game time" },
+]
+functions = [
+    { name = "ShowInLog", key = "quests.quest-state-show-in-log", returns = "bool", parameters = "" },
+]
+
+[[class]]
+name = "QuestManager"
+source = 'truxx\Server\Quests\QuestManager.cpp'
+source-guessed = true
+virtuals = [
+    { name = "GetQuest", key = "quests.quest-manager-function-get-quest", returns = "QuestInfo*", parameters = "std::int32_t id", note = "null: none" },
+]
+globals = [
+    { name = "Instance", key = "quests.quest-manager-variable", type = "QuestManager*" },
+]
+
+[[class]]
+name = "QuestInfo"
+source = 'truxx\Server\Quests\QuestInfo.cpp'
+source-guessed = true
+fields = [
+    { name = "name", key = "quests.quest-info-name", type = "const char*" },
+]
+
+[[class]]
+name = "AffixManager"
+source = 'truxx\Server\Objects\Base\AffixManager.cpp'
+source-guessed = true
+functions = [
+    { name = "GetAffix", key = "objects.get-affix", returns = "void*", parameters = "std::int32_t id", note = "null: none" },
+]
+
+[[class]]
+name = "Team"
+source = 'truxx\Server\Objects\Team.cpp'
+source-guessed = true
+base = "Obj"
+fields = [
+    { name = "removeWhenEmpty", key = "team.remove-when-empty", type = "std::uint8_t", note = "RemoveWhenChildrenDead: with no vehicle its think removes it" },
+    { name = "vehicles", key = "team.vehicles", type = "Vehicle**", note = "its vehicles, begin" },
+    { name = "vehiclesEnd", key = "team.vehicles-end", type = "Vehicle**" },
+]
+
+[[class]]
+name = "CaravanTeam"
+source = 'truxx\Server\Objects\CaravanTeam.cpp'
+source-guessed = true
+base = "Team"
+fields = [
+    { name = "waitingForPlayerToMoveOut", key = "caravan-team.waiting-for-player-to-move-out", type = "std::uint8_t", note = "WaitingForPlayerToMoveout (saved)" },
+]
+functions = [
+    { name = "DistanceTo", key = "caravan-team.distance-to", returns = "float", parameters = "Vehicle* vehicle" },
+]
+
+[[class]]
+name = "ElectronicDigitalWnd"
+source = 'truxx\game\uiWindows\ElectronicDigitalWnd.cpp'
+source-guessed = true
+base = "Wnd"
+functions = [
+    { name = "CreateFromPattern", key = "digital-window.create-from-pattern", returns = "std::int32_t", parameters = "ElectronicDigitalWnd* window, Wnd* pattern, std::int32_t deletePattern", registers = ["eax"], note = "0: not made (the pattern has no parent)" },
+    { name = "SetSymbolSize", key = "digital-window.set-symbol-size", returns = "void", parameters = "std::int32_t size, ElectronicDigitalWnd* window", registers = ["eax", "edi"], note = "size 1: the large symbols" },
+    { name = "SetNumber", key = "digital-window.set-number", returns = "std::int32_t", parameters = "std::int32_t number, ElectronicDigitalWnd* window, std::int32_t append, std::int32_t width, std::int32_t leadingZeros", registers = ["eax"], note = "bool in al" },
+    { name = "Clear", key = "digital-window.clear", returns = "void", parameters = "ElectronicDigitalWnd* window", registers = ["edi"] },
+    { name = "SetColor", key = "digital-window.set-color", returns = "void", parameters = "std::uint32_t argb, ElectronicDigitalWnd* window", registers = ["eax", "esi"] },
+]
+
+[[class]]
+name = "ItemModelWnd"
+source = 'truxx\game\uiWindows\ItemModelWnd.cpp'
+source-guessed = true
+base = "ModelWnd"
+functions = [
+    { name = "CreateFromPattern", key = "model-window.create-from-pattern", returns = "std::int32_t", parameters = "Wnd* pattern, std::int32_t replace", note = "0: not made (not a ModelWnd, or it has no parent)" },
+    { name = "SetBaseTranslation", key = "model-window.item-set-base-translation", returns = "void", parameters = "ItemModelWnd* window, const float* where", registers = ["ecx", "eax"], note = "where the model rests" },
+    { name = "SetModel", key = "model-window.item-set-model", returns = "std::int32_t", parameters = "ItemModelWnd* window, const String* modelName, std::int32_t skinIndex, std::int32_t cfg", registers = ["esi", "eax"], note = "0: no such model; an empty name clears the window" },
+]
+
+[[class]]
+name = "NpcModelWnd"
+source = 'truxx\game\uiWindows\NpcModelWnd.cpp'
+source-guessed = true
+base = "ItemModelWnd"
+functions = [
+    { name = "RandomStart", key = "model-window.npc-random-start", returns = "void", parameters = "NpcModelWnd* window", registers = ["eax"], note = "its animation from a random point" },
+]
+
+[[class]]
+name = "MotherPanel"
+source = 'truxx\game\uiWindows\MotherPanel.cpp'
+source-guessed = true
+base = "ModalWnd"
+fields = [
+    { name = "selectedPage", key = "inventory-ui.mother-panel-page", type = "std::int32_t", note = "the page selected" },
+]
+functions = [
+    { name = "Close", key = "inventory-ui.mother-panel-close", returns = "void", parameters = "MotherPanel* panel, std::int32_t force, std::int32_t quick", convention = "stdcall", note = "Lua MotherPanel:LeaveTown's close: forced, the UI LeaveTown and the after-leave refresh too" },
+    { name = "Show", key = "ui.mother-panel-show", returns = "void", parameters = "" },
+    { name = "OpenPage", key = "hooks.mother-panel-open-page", returns = "void", parameters = "MotherPanel* panel, std::int32_t page, std::int32_t show", registers = ["ecx", "eax"], note = "through EngineProtocol's patch, which tells of the page" },
+    { name = "ShowTown", key = "hooks.mother-panel-show-town", returns = "void", parameters = "MotherPanel* panel", registers = ["eax"], note = "the town page; through EngineProtocol's patch" },
+]
+
+[[class]]
+name = "ChildPanel"
+source = 'truxx\game\uiWindows\ChildPanel.cpp'
+source-guessed = true
+base = "Wnd"
+
+[[class]]
+name = "GroundWnd"
+source = 'truxx\game\uiWindows\CharWindows\GroundWnd.cpp'
+base = "ChildPanel"
+fields = [
+    { name = "vehicleId", key = "inventory-ui.inventory-window-vehicle-id", type = "std::int32_t", note = "the vehicle whose ground it shows, -1: none" },
+    { name = "groundView", key = "inventory-ui.inventory-window-ground-view", type = "RepositoryWnd*", note = "the cells of the ground's items" },
+]
+functions = [
+    { name = "Fill", key = "inventory-ui.inventory-window-fill", returns = "void", parameters = "GroundWnd* window", registers = ["eax"], note = "the vehicle's ground from the chests near it, and the ground view from it" },
+]
+
+[[class]]
+name = "InventoryWnd"
+source = 'truxx\game\uiWindows\CharWindows\InventoryWnd.cpp'
+base = "ChildPanel"
+fields = [
+    { name = "vehicleId", key = "inventory-ui.truck-window-vehicle-id", type = "std::int32_t", note = "the vehicle whose slots and trunk it shows, -1: none" },
+]
+functions = [
+    { name = "SetVehicle", key = "inventory-ui.truck-window-set-vehicle", returns = "void", parameters = "std::int32_t objectId", note = "while it is open: its slots' and trunk's cells made anew from that vehicle" },
+]
+
+[[class]]
+name = "TownDlg"
+source = 'truxx\game\uiWindows\TownDlg.cpp'
+source-guessed = true
+base = "ChildPanel"
+fields = [
+    { name = "conditionalClosings", key = "town-dialog.conditional-closings", type = "ConditionalClosingNode*", note = "a std::list's head node: the towns whose leave asks the level's scripts" },
+]
+functions = [
+    { name = "AddConditionalClosing", key = "town-dialog.add-conditional-closing", returns = "void", parameters = "TownDlg* dialog, const String* townName, const String* levelName", registers = ["ecx", "eax"], note = "leaving that town asks first (Lua SetConditionalClosingForTown)" },
+    { name = "RemoveConditionalClosing", key = "town-dialog.remove-conditional-closing", returns = "void", parameters = "TownDlg* dialog, const String* townName, const String* levelName", convention = "stdcall" },
+]
+
+[[class]]
+name = "ConditionalClosingNode"
+source = 'truxx\game\uiWindows\TownWindows\ConditionalClosingNode.h'
+source-guessed = true
+fields = [
+    { name = "next", key = "town-dialog.conditional-closing-node-next", type = "ConditionalClosingNode*", note = "the list's next node (the head's: the first; back at the head: the end)" },
+    { name = "entry", key = "town-dialog.conditional-closing-node-entry", type = "ConditionalClosing*" },
+]
+
+[[class]]
+name = "ConditionalClosing"
+source = 'truxx\game\uiWindows\TownWindows\ConditionalClosing.h'
+source-guessed = true
+fields = [
+    { name = "townName", key = "town-dialog.conditional-closing-town-name", type = "std::byte", count = 1, note = "an engine string (take its address)" },
+    { name = "levelName", key = "town-dialog.conditional-closing-level-name", type = "std::byte", count = 1, note = "an engine string (take its address)" },
+]
+
+[[class]]
+name = "GarageWnd"
+source = 'truxx\game\uiWindows\CharWindows\GarageWnd.cpp'
+base = "ChildPanel"
+fields = [
+    { name = "workshopId", key = "workshop.service-page-workshop-id", type = "std::int32_t", note = "the workshop page's workshop, its object id: its all-services buttons serve the player's truck there" },
+]
+
+[[class]]
+name = "AdvancedButton"
+source = 'truxx\game\uiWindows\AdvancedButton.cpp'
+source-guessed = true
+base = "Wnd"
+fields = [
+    { name = "objectId", key = "workshop.service-item-object-id", type = "std::int32_t", note = "a service list's item (RepairButton, RefuelButton, RechargeButton, its children): the object it serves (?: theirs, kept in their base)" },
+    { name = "workshopId", key = "workshop.service-item-workshop-id", type = "std::int32_t", note = "... its workshop's object id" },
+]
+
+[[class]]
+name = "SkinsWnd"
+source = 'truxx\game\uiWindows\CharWindows\SkinsWnd.cpp'
+base = "Wnd"
+fields = [
+    { name = "vehicleId", key = "workshop.skin-window-vehicle-id", type = "std::int32_t", note = "the truck it dresses" },
+    { name = "paidSkin", key = "workshop.skin-window-paid-skin", type = "std::int32_t", note = "the skin paid for (its hiding puts it back on the truck)" },
+]
+
+[[class]]
+name = "ZnayuKakProdatWnd"
+source = 'truxx\game\uiWindows\CharWindows\ZnayuKakProdatWnd.cpp'
+base = "ChildPanel"
+fields = [
+    { name = "tradedObject", key = "workshop.trade-window-traded-object", type = "std::int32_t", note = "the exchange window's traded object, its id (-1: closed)" },
+    { name = "workshop", key = "workshop.trade-window-workshop", type = "std::int32_t", note = "its workshop's id" },
+    { name = "workshopVehicle", key = "workshop.trade-window-workshop-vehicle", type = "std::int32_t", note = "the try-on truck's id" },
+    { name = "playerPrice", key = "workshop.trade-window-player-price", type = "std::int32_t", note = "the player's chosen items' price" },
+    { name = "workshopPrice", key = "workshop.trade-window-workshop-price", type = "std::int32_t", note = "the workshop's chosen items' price" },
+    { name = "kind", key = "workshop.trade-window-kind", type = "std::int32_t", note = "0 a truck, 1 a cabin, 2 a basket" },
+]
+
+[[class]]
+name = "GameEvent"
+source = 'truxx\Server\GameEvent.h'
+source-guessed = true
+fields = [
+    { name = "objectId", key = "town.cinematic-end-event-object", type = "std::int32_t", note = "the object it tells of ([hooks] town-cinematic-end reads only this of it)" },
+]
+
+[[class]]
+name = "ProfileManager"
+source = 'truxx\game\ProfileManager.cpp'
+source-guessed = true
+fields = [
+    { name = "currentName", key = "profiles.current-name", type = "const char*", note = "the profile in use (a string object, its char* first)" },
+]
+functions = [
+    { name = "SetCurrentProfile", key = "profiles.set-current-profile", returns = "std::int32_t", parameters = "const String* profileName, ProfileManager* manager", registers = ["eax"], note = "the named profile made the one in use; its result is the old one's save" },
+    { name = "FindProfile", key = "profiles.find-profile", returns = "void*", parameters = "ProfileManager* manager, const String* profileName", convention = "stdcall", note = "a Profile; null: none (any case)" },
+    { name = "SaveProfile", key = "profiles.save-profile", returns = "std::int32_t", parameters = "ProfileManager* manager, void* profile", convention = "stdcall" },
+]
+
+[[class]]
+name = "LevelInfoManager"
+source = 'truxx\game\LevelInfoManager.cpp'
+source-guessed = true
+fields = [
+    { name = "levelsHead", key = "map-visibility.levels-head", type = "LevelNode*", note = "its std::map by level name: the head node" },
+]
+functions = [
+    { name = "FindOrMake", key = "map-visibility.find-or-make", returns = "void*", parameters = "LevelInfoManager* manager, const String* levelName", registers = ["eax"], note = "the level's VisibilityMap, made when it has none" },
+    { name = "FindLevel", key = "map-info.find-level", returns = "void*", parameters = "LevelInfoManager* manager, const String* levelName", registers = ["ebx", "edi"], note = "the level's LevelInfo, null: none" },
+    { name = "NextMapNode", key = "map-visibility.tree-next", returns = "void", parameters = "std::uintptr_t* node", registers = ["edx"], note = "a std::map's iterator increment, for the maps of this node layout (the levels', the map info's objects): the next node in key order, the head after the last" },
+]
+
+[[class]]
+name = "NavPointManager"
+source = 'truxx\game\NavPointManager.cpp'
+source-guessed = true
+fields = [
+    { name = "pointsHead", key = "nav-points.points-head", type = "std::uintptr_t", note = "its points' std::map by id: the head node" },
+]
+functions = [
+    { name = "FindNode", key = "nav-points.find", returns = "void", parameters = "NavPointManager* manager, std::uintptr_t* node, const std::int32_t* id", registers = ["ecx", "eax", "ebx"], note = "the points map's node of the id (the head: none)" },
+    { name = "AddLocation", key = "nav-points.add-location", returns = "std::int32_t", parameters = "const float* position, NavPointManager* manager, const String* levelName", registers = ["eax"], note = "the player's own point there; -1: none" },
+    { name = "ListOfType", key = "nav-points.list-of-type", returns = "void*", parameters = "NavPointManager* manager, void* out, const String* levelName, std::int32_t type", convention = "stdcall", note = "out: a std::vector<int> of the level's points of the type" },
+]
+
+[[class]]
+name = "MapObjectInfo"
+source = 'truxx\game\MapObjectInfo.cpp'
+source-guessed = true
+fields = [
+    { name = "name", key = "map-info.object-info-name", type = "const char*", note = "an engine string (its text first)" },
+    { name = "levelName", key = "map-info.object-info-level", type = "const char*", note = "its level's name, an engine string" },
+    { name = "priceMap", key = "map-info.prices", type = "std::byte", note = "std::map<int prototype id, {float buy, float sell}>, an hta::StdMap of PriceNodes from here" },
+]
+functions = [
+    { name = "ClearPrices", key = "map-info.clear-prices", returns = "void", parameters = "MapObjectInfo* info", registers = ["eax"], note = "its prices' map emptied" },
+    { name = "InsertPrice", key = "map-info.insert-price", returns = "void*", parameters = "void* prices, const void* entry, void* result", registers = ["eax", "ebx"], note = "std::map::insert of {int prototypeId, float buy, float sell}; a prototype already there keeps its own" },
+    { name = "NextPriceNode", key = "map-info.price-tree-next", returns = "void", parameters = "std::uintptr_t* node", registers = ["edx"], note = "the prices' map's next node in key order (the head after the last)" },
+]
+
+[[class]]
+name = "ScreenWnd"
+source = 'truxx\game\uiWindows\ScreenWnd.cpp'
+source-guessed = true
+base = "ChildPanel"
+
+[[class]]
+name = "LocalMapWnd"
+source = 'truxx\game\uiWindows\LocalMapWnd.cpp'
+source-guessed = true
+base = "ScreenWnd"
+functions = [
+    { name = "InitPlayerMark", key = "local-map.player-mark-init", returns = "std::int32_t", parameters = "Wnd* mark", registers = ["esi"], note = "a new player mark window set up (bool in al)" },
+    { name = "WorldToMap", key = "local-map.world-to-map", returns = "float*", parameters = "LocalMapWnd* map, void* view, float* out, const float* world", registers = ["ecx", "ebx"], note = "a world point's place on the map" },
+    { name = "SetMarkPosition", key = "local-map.set-mark-position", returns = "void", parameters = "Wnd* mark, const float* centre", registers = ["eax", "ecx"] },
+    { name = "GetOrientation", key = "local-map.map-orientation", returns = "float*", parameters = "float* out, void* view", registers = ["edi"], note = "the map's axes" },
+]
+
+[[class]]
+name = "DynamicQuest"
+source = 'truxx\Server\Objects\DynamicQuest.cpp'
+source-guessed = true
+base = "Obj"
+fields = [
+    { name = "reward", key = "dynamic-quests.reward", type = "std::int32_t", note = "money (GetReward)" },
+    { name = "rewardLine", key = "dynamic-quests.reward-line", type = "std::uint8_t", note = "done: it shows its money line" },
+    { name = "status", key = "dynamic-quests.status", type = "std::int32_t", note = "0 not taken, 1 taken, 2 done, 3 failed, 4 removed" },
+    { name = "hirer", key = "dynamic-quests.hirer", type = "std::int32_t", note = "the id of the town that gives it" },
+    { name = "target", key = "dynamic-quests.target", type = "std::int32_t", note = "the id of what it is about (a town to reach, a vehicle to destroy, ...)" },
+]
+virtuals = [
+    { name = "Fail", key = "dynamic-quests.fail-function", returns = "void", parameters = "", note = "while taken: its failure message and status 3" },
+]
+functions = [
+    { name = "Create", key = "hooks.dynamic-quest-create", returns = "DynamicQuest*", parameters = "std::int32_t questType, std::int32_t targetId, std::int32_t hirerId", registers = ["ecx", "edx"], note = "a town's job of the type; through EngineProtocol's patch, whose events come as for the game's own" },
+]
+
+[[class]]
+name = "TalkWithNpcDlg"
+source = 'truxx\game\uiWindows\TalkWithNpcDlg.cpp'
+source-guessed = true
+base = "ChildPanel"
+fields = [
+    { name = "conversation", key = "dialogs.talk-conversation", type = "ConversationWnd*", note = "the conversation it made from its layout's pattern (a counted reference)" },
+    { name = "talkState", key = "dialogs.talk-state", type = "std::int32_t", note = "ClickedState, ContinuedState or ClosedState" },
+    { name = "talkNpcId", key = "dialogs.talk-npc-id", type = "std::int32_t", note = "the npc it talks with" },
+]
+constants = [
+    { name = "ClickedState", key = "dialogs.talk-state-clicked", type = "std::int32_t", note = "talkState: a clicked npc's talk" },
+    { name = "ContinuedState", key = "dialogs.talk-state-continued", type = "std::int32_t", note = "talkState: another npc of the conversation" },
+    { name = "ClosedState", key = "dialogs.talk-state-closed", type = "std::int32_t", note = "talkState: closing or closed" },
+]
+functions = [
+    { name = "Show", key = "dialogs.talk-with-npc-show", returns = "std::int32_t", parameters = "TalkWithNpcDlg* window, std::int32_t npcId", registers = ["esi", "edi"], note = "the talk with the npc started (bool in al)" },
+    { name = "RunReplyScript", key = "dialogs.reply-run-script", returns = "std::int32_t", parameters = "const String* script, Npc* npc", registers = ["eax"], note = "a reply's Lua script, as the talk runs it (chunk ConversationWnd, g_CurrentNpc the npc)" },
+]
+
+[[class]]
+name = "GameImpulse"
+source = 'truxx\engine\impulses\gameimpulse.cpp'
+fields = [
+    { name = "statesHead", key = "game-impulse.states-map-head", type = "ImpulseStateNode*", note = "the impulses' states, std::map<int, state>: its head node" },
+]
+constants = [
+    { name = "KeyDownEvent", key = "game-impulse.event-type-key-down", type = "std::int32_t", note = "an input event's type (game-impulse.event-type): a key goes down" },
+    { name = "KeyUpEvent", key = "game-impulse.event-type-key-up", type = "std::int32_t", note = "a key goes up" },
+    { name = "LeftButtonEvent", key = "game-impulse.event-type-left-button", type = "std::int32_t", note = "the left mouse button (the right one's is the next)" },
+    { name = "MiddleButtonEvent", key = "game-impulse.event-type-middle-button", type = "std::int32_t", note = "the middle mouse button" },
+    { name = "WheelEvent", key = "game-impulse.event-type-wheel", type = "std::int32_t", note = "the mouse wheel" },
+]
+virtuals = [
+    { name = "GetKeyText", key = "inventory-ui.impulse-key-text-function", returns = "void*", parameters = "void* out, std::int32_t impulse", note = "the impulse's key as text into out (an engine string), returned" },
+]
+
+[[class]]
+name = "sArgStack"
+source = 'truxx\engine\script\sArgStack.cpp'
+source-guessed = true
+virtuals = [
+    { name = "GetBool", key = "lua.argument-stack-get-bool", returns = "bool", parameters = "std::int32_t index" },
+    { name = "GetObj", key = "lua.argument-stack-get-object", returns = "Obj*", parameters = "std::int32_t index, const char* className", note = "the object argument checked against the class name" },
+    { name = "GetInt", key = "lua.argument-stack-get-int", returns = "std::int32_t", parameters = "std::int32_t index" },
+    { name = "GetFloat", key = "lua.argument-stack-get-float", returns = "float", parameters = "std::int32_t index" },
+    { name = "GetString", key = "lua.argument-stack-get-string", returns = "const char*", parameters = "std::int32_t index" },
+    { name = "GetVector", key = "lua.argument-stack-get-vector", returns = "const float*", parameters = "std::int32_t index", note = "a Vector3" },
+]
+
+[[class]]
+name = "XmlFile"
+source = 'truxx\engine\cmn\XmlFile.cpp'
+source-guessed = true
+virtuals = [
+    { name = "Release", key = "repository.xml-release-function", returns = "void", parameters = "", note = "one reference less (a new file has none)" },
+    { name = "AddReference", key = "repository.xml-add-reference-function", returns = "void", parameters = "" },
+    { name = "Load", key = "repository.xml-file-load-function", returns = "bool", parameters = "void* stream", note = "the stream's whole text parsed; false: a parse error" },
+    { name = "Save", key = "repository.xml-file-save-function", returns = "void", parameters = "void* stream", note = "the document printed into the stream (a windows-1251 declaration first)" },
+    { name = "CreateNode", key = "repository.xml-file-create-node-function", returns = "XmlNode*", parameters = "std::int32_t type, const char* name", note = "type 2 an element (not in the document yet), 0 a cursor" },
+    { name = "FirstChild", key = "repository.xml-file-first-child-function", returns = "bool", parameters = "XmlNode* cursor, const char* name", note = "the cursor at the document's first top element of the name" },
+    { name = "AddRoot", key = "repository.xml-file-add-root-function", returns = "bool", parameters = "XmlNode* node", note = "the node a top element of the document" },
+]
+
+[[class]]
+name = "XmlNode"
+source = 'truxx\engine\cmn\XmlNode.cpp'
+source-guessed = true
+virtuals = [
+    { name = "Release", key = "repository.xml-release-function", returns = "void", parameters = "", note = "one reference less (a new node has none)" },
+    { name = "AddReference", key = "repository.xml-add-reference-function", returns = "void", parameters = "" },
+    { name = "IsEmpty", key = "repository.xml-node-is-empty-function", returns = "bool", parameters = "" },
+    { name = "GetAttribute", key = "repository.xml-node-get-attribute-function", returns = "const char*", parameters = "const char* attribute", note = "null: none" },
+    { name = "SetAttribute", key = "repository.xml-node-set-attribute-function", returns = "void", parameters = "const char* attribute, const char* value" },
+]
+
+[[class]]
+name = "DynamicScene"
+source = 'truxx\Server\DynamicScene.cpp'
+source-guessed = true
+functions = [
+    { name = "LoadObject", key = "objects.dynamic-scene-load-object", returns = "std::int32_t", parameters = "XmlFile* file, const XmlNode* node, const void* classes", note = "a new object of the node: its id, -1: none; classes a std::vector<int> (empty: any class)" },
+]
+globals = [
+    { name = "Instance", key = "objects.dynamic-scene-variable", type = "DynamicScene*", note = "null: no level" },
+]
+
+[[class]]
+name = "AnimatedModelsServer"
+source = 'truxx\engine\scene\servers\serverAnimatedModel.cpp'
+fields = [
+    { name = "progressCallback", key = "animated-models.progress-callback", type = "std::uintptr_t", note = "void (int percent in ecx, context in edx), called by Apply while it reads models; 0: none" },
+    { name = "entriesBegin", key = "animated-models.entries", type = "std::byte*", note = "the loaded models, AnimatedModelEntry::Size bytes each" },
+    { name = "entriesEnd", key = "animated-models.entries-end", type = "std::byte*" },
+    { name = "pendingItems", key = "animated-models.pending-items", type = "std::byte", count = 16, note = "an AnimatedModelItemList, empty between two servers files' reads (take its address)" },
+]
+virtuals = [
+    { name = "Apply", key = "animated-models.apply-function", returns = "void", parameters = "AnimatedModelItemList* items", note = "the loaded models made exactly the list's" },
+    { name = "Get", key = "animated-models.get-function", returns = "std::int32_t", parameters = "std::int32_t index, std::int32_t type, void* out", note = "a loaded model's object of a type (ModelType: its AnimModel*)" },
+]
+functions = [
+    { name = "Find", key = "model-window.animated-models-find", returns = "std::int32_t", parameters = "const char* modelName, std::int32_t byMap", note = "the model's index, -1: none; byMap: its lowercase name in the names' map" },
+    { name = "Index", key = "animated-models.index", returns = "void", parameters = "", note = "the names' map made again" },
+]
+constants = [
+    { name = "ModelType", key = "vehicle-part.model-description-interface", type = "std::int32_t", note = "Get's type of a model's AnimModel" },
+]
+
+[[class]]
+name = "AnimatedModelItemList"
+source = 'truxx\engine\scene\servers\AnimatedModelItemList.cpp'
+source-guessed = true
+fields = [
+    { name = "begin", key = "animated-models.item-list-begin", type = "std::byte*", note = "a std::vector of AnimatedModelItem::Size bytes each" },
+    { name = "end", key = "animated-models.item-list-end", type = "std::byte*" },
+    { name = "capacity", key = "animated-models.item-list-capacity", type = "std::byte*", note = "the end of its memory" },
+]
+functions = [
+    { name = "PushBack", key = "animated-models.push-item", returns = "void", parameters = "const AnimatedModelItem* item", note = "a copy of the item appended" },
+]
+
+[[class]]
+name = "AnimatedModelItem"
+source = 'truxx\engine\scene\servers\AnimatedModelItem.cpp'
+source-guessed = true
+fields = [
+    { name = "id", key = "animated-models.item-id", type = "std::byte", count = 12, note = "a String: the model's id" },
+    { name = "file", key = "animated-models.item-file", type = "std::byte", count = 12, note = "a String: \"file:\" and the definitions file" },
+    { name = "params", key = "animated-models.item-params", type = "std::byte", count = 12, note = "a String: the <Item>'s params" },
+    { name = "present", key = "animated-models.item-present", type = "std::uint8_t", note = "Apply found it loaded" },
+]
+constants = [
+    { name = "Size", key = "animated-models.item-size", type = "std::uint32_t" },
+]
+functions = [
+    { name = "Destroy", key = "animated-models.destroy-item", returns = "void", parameters = "", note = "~Item(): its strings freed" },
+    { name = "DestroyRange", key = "animated-models.destroy-items", returns = "void", parameters = "AnimatedModelItem* first, AnimatedModelItem* last, std::int32_t unknown1, std::int32_t unknown2", registers = ["ecx", "edx"], note = "each item of [first, last) destroyed" },
+]
+
+[[class]]
+name = "AnimatedModelEntry"
+source = 'truxx\engine\scene\servers\AnimatedModelEntry.cpp'
+source-guessed = true
+fields = [
+    { name = "block", key = "animated-models.entry-model", type = "AnimatedModelBlock*", note = "the model's block" },
+    { name = "name", key = "animated-models.entry-name", type = "const char*", note = "the model's id (a String, its text first)" },
+]
+constants = [
+    { name = "Size", key = "animated-models.entry-size", type = "std::uint32_t" },
+]
+
+[[class]]
+name = "AnimatedModelBlock"
+source = 'truxx\engine\scene\servers\AnimatedModelBlock.cpp'
+source-guessed = true
+fields = [
+    { name = "model", key = "animated-models.entry-block-model", type = "AnimModel*", note = "what the server's get hands out" },
+]
+
+[[class]]
+name = "AIParam"
+source = 'truxx\engine\core\AIParam.cpp'
+fields = [
+    { name = "type", key = "ai-param.type", type = "std::int32_t", note = "what it holds: 5 a vector, 6 / 7 a string, ..." },
+]
+constants = [
+    { name = "Size", key = "ui.ai-param-size", type = "std::uint32_t" },
+]
+functions = [
+    { name = "SetInt", key = "ui.ai-param-set-int", returns = "AIParam*", parameters = "const std::int32_t* value", note = "its old content cleared, then the int" },
+    { name = "Clear", key = "ui.ai-param-clear", returns = "void", parameters = "", note = "what it holds freed, by its type" },
+]
+
+[[class]]
+name = "AIParamVector"
+source = 'truxx\engine\core\AIParamVector.cpp'
+source-guessed = true
+base = "StdVector"
+functions = [
+    { name = "PushBack", key = "ui.ai-params-push-back", returns = "void", parameters = "const AIParam* parameter", note = "std::vector<AIParam>::push_back: a copy appended" },
+    { name = "Tidy", key = "ui.ai-params-free", returns = "void", parameters = "", note = "each parameter cleared, the buffer freed, the vector zeroed" },
+]
+
+[[class]]
+name = "Message"
+source = 'truxx\Server\Message.cpp'
+source-guessed = true
+fields = [
+    { name = "objectId", key = "radio.message-object", type = "std::int32_t", note = "the object it is about (first-see: the one seen)" },
+]
+functions = [
+    { name = "GetSender", key = "radio.message-sender", returns = "std::int32_t", parameters = "", note = "the sender's object id, by its kind" },
+]
+
+[[class]]
+name = "WeatherManager"
+source = 'truxx\engine\Weather\WeatherManager.cpp'
+source-guessed = true
+fields = [
+    { name = "firstListBegin", key = "weather.first-list-begin", type = "std::byte*", note = "Weather* entries, 4 bytes each: the list in use while listSelector is set" },
+    { name = "firstListEnd", key = "weather.first-list-end", type = "std::byte*" },
+    { name = "secondListBegin", key = "weather.second-list-begin", type = "std::byte*", note = "the list in use while listSelector is clear" },
+    { name = "secondListEnd", key = "weather.second-list-end", type = "std::byte*" },
+    { name = "current", key = "weather.current", type = "void*", note = "the Weather in use, one of the list's entries" },
+    { name = "dayTime", key = "weather.day-time", type = "std::int32_t", note = "the part of the day, 0..3 (3 at night)" },
+    { name = "dayTimeStarts", key = "weather.day-time-start-0", type = "float", count = 4, note = "the minute of the day each part starts" },
+    { name = "listSelector", key = "weather.list-selector", type = "std::uint8_t" },
+]
+functions = [
+    { name = "SetWeather", key = "weather.set-weather", returns = "void", parameters = "std::int32_t index" },
+    { name = "Apply", key = "hooks.weather-apply", returns = "void", parameters = "", note = "the part of the day picked, its light set; through EngineProtocol's patch, whose event comes as for the game's own" },
+]
+
+# The engine's std::map and std::set nodes (hta::ForEachNode and the other tree helpers of EngineTypes.h walk them):
+# each tree's own node, its links the [tree] keys.
+
+[[class]]
+name = "ObjChildNode"
+source = 'truxx\Server\Objects\Base\ObjChildNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "ObjChildNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "ObjChildNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "ObjChildNode*", note = "the head's: the last node" },
+    { name = "object", key = "objects.object-child-node-object", type = "Obj*" },
+    { name = "isNil", key = "objects.object-child-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "VehiclePartNode"
+source = 'truxx\Server\Objects\VehiclePartNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "VehiclePartNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "VehiclePartNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "VehiclePartNode*", note = "the head's: the last node" },
+    { name = "slotName", key = "complex-physic-obj.part-node-name", type = "const char*", note = "the key, an engine string (its text first)" },
+    { name = "object", key = "vehicle.part-node-object", type = "Obj*", note = "the part" },
+    { name = "isNil", key = "vehicle.part-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "CompoundGunNode"
+source = 'truxx\Server\Objects\Guns\CompoundGunNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "CompoundGunNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "CompoundGunNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "CompoundGunNode*", note = "the head's: the last node" },
+    { name = "object", key = "gun.compound-gun-node-object", type = "Obj*", note = "a member gun" },
+    { name = "isNil", key = "gun.compound-gun-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "TriggerVariableNode"
+source = 'truxx\Server\Objects\TriggerVariableNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "TriggerVariableNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "TriggerVariableNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "TriggerVariableNode*", note = "the head's: the last node" },
+    { name = "name", key = "trigger.variable-node-name", type = "const char*", note = "the key, an engine string (its text first)" },
+    { name = "value", key = "trigger.variable-node-value", type = "std::byte", note = "the AIParam, by value" },
+    { name = "isNil", key = "trigger.variable-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "ArticleNode"
+source = 'truxx\Server\Objects\ArticleNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "ArticleNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "ArticleNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "ArticleNode*", note = "the head's: the last node" },
+    { name = "article", key = "workshop.articles-node-article", type = "std::byte", note = "the Article, by value" },
+    { name = "isNil", key = "workshop.articles-node-is-nil", type = "std::uint8_t", note = "nonzero: the head (the end)" },
+]
+
+[[class]]
+name = "ReplyNode"
+source = 'truxx\game\dialogs\ReplyNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "ReplyNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "ReplyNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "ReplyNode*", note = "the head's: the last node" },
+    { name = "name", key = "dialogs.replies-node-key", type = "const char*", note = "the key, an engine string (its text first)" },
+    { name = "reply", key = "dialogs.replies-node-value", type = "void*", note = "the Reply" },
+    { name = "isNil", key = "dialogs.replies-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "UiStringNode"
+source = 'truxx\engine\ui\UiStringNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "UiStringNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "UiStringNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "UiStringNode*", note = "the head's: the last node" },
+    { name = "id", key = "ui-strings.node-key", type = "const char*", note = "the key, an engine string (its text first)" },
+    { name = "text", key = "ui-strings.node-value", type = "const char*", note = "an engine string (its text first)" },
+    { name = "isNil", key = "ui-strings.node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "ImpulseStateNode"
+source = 'truxx\engine\impulses\ImpulseStateNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "ImpulseStateNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "ImpulseStateNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "ImpulseStateNode*", note = "the head's: the last node" },
+    { name = "impulse", key = "game-impulse.state-node-key", type = "std::int32_t" },
+    { name = "on", key = "game-impulse.state-node-on", type = "std::uint8_t", note = "the controls read it every frame" },
+]
+
+[[class]]
+name = "IntSetNode"
+source = 'IntSetNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "IntSetNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "IntSetNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "IntSetNode*", note = "the head's: the last node" },
+    { name = "value", key = "tree.int-set-node-value", type = "std::int32_t" },
+    { name = "colour", key = "tree.int-set-node-colour", type = "std::uint8_t", note = "0 red, 1 black" },
+    { name = "isNil", key = "tree.int-set-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+constants = [
+    { name = "Size", key = "tree.int-set-node-bytes", type = "std::uint32_t" },
+]
+
+[[class]]
+name = "ItemDescNode"
+source = 'truxx\Server\ItemDescNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "ItemDescNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "ItemDescNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "ItemDescNode*", note = "the head's: the last node" },
+    { name = "key", key = "tree.int-map-node-key", type = "std::int32_t", note = "an object id" },
+    { name = "item", key = "tree.int-map-node-value", type = "ItemDesc*" },
+    { name = "colour", key = "tree.int-map-node-colour", type = "std::uint8_t", note = "0 red, 1 black" },
+    { name = "isNil", key = "tree.int-map-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+constants = [
+    { name = "Size", key = "tree.int-map-node-bytes", type = "std::uint32_t" },
+]
+
+[[class]]
+name = "ResourceCoefficientNode"
+source = 'truxx\Server\Objects\ResourceCoefficientNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "ResourceCoefficientNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "ResourceCoefficientNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "ResourceCoefficientNode*", note = "the head's: the last node" },
+    { name = "resourceType", key = "tree.int-map-node-key", type = "std::int32_t" },
+    { name = "coefficient", key = "tree.int-map-node-value", type = "float" },
+    { name = "isNil", key = "tree.int-map-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "StdMap"
+source = 'stdmap.h'
+source-guessed = true
+fields = [
+    { name = "head", key = "tree.map-head", type = "void*", note = "the head node (a node type of its tree)" },
+    { name = "size", key = "tree.map-size", type = "std::uint32_t" },
+]
+constants = [
+    { name = "Size", key = "tree.map-bytes", type = "std::uint32_t" },
+]
+
+[[class]]
+name = "StdVector"
+source = 'stdvector.h'
+source-guessed = true
+fields = [
+    { name = "first", key = "vector.first", type = "std::byte*" },
+    { name = "last", key = "vector.last", type = "std::byte*", note = "past the last element" },
+    { name = "end", key = "vector.end", type = "std::byte*", note = "past its memory" },
+]
+constants = [
+    { name = "Size", key = "vector.bytes", type = "std::uint32_t" },
+]
+functions = [
+    { name = "FreeInts", key = "inventory-ui.free-id-vector", returns = "void", parameters = "", note = "a std::vector<int>'s Tidy: its memory freed (the engine's allocator), the vector zeroed" },
+]
+
+[[class]]
+name = "ImpulseEvent"
+source = 'truxx\engine\impulses\ImpulseEvent.h'
+source-guessed = true
+fields = [
+    { name = "impulse", key = "game-impulse.impulse-event-impulse", type = "std::int32_t" },
+    { name = "on", key = "game-impulse.impulse-event-on", type = "std::uint8_t" },
+]
+
+[[class]]
+name = "ClassDescriptor"
+source = 'truxx\engine\core\ClassDescriptor.h'
+source-guessed = true
+fields = [
+    { name = "name", key = "classes.descriptor-name", type = "const char*", note = "Gun, BulletLauncher, ..." },
+    { name = "parentFunction", key = "classes.descriptor-parent-function", type = "const std::byte*", note = "its \"get parent class\" function: returns the parent's descriptor, a constant" },
+]
+constants = [
+    { name = "GetClassFunction", key = "classes.get-class-function", type = "std::uint32_t", note = "an object's function table: its \"get class\" function, which returns its class's descriptor, a constant" },
+]
+
+[[class]]
+name = "SceneNode"
+source = 'm3d\SceneNode.h'
+source-guessed = true
+fields = [
+    { name = "worldPosition", key = "town.node-world-position", type = "float", count = 3, note = "the translation row of its world matrix (?)" },
+]
+
+[[class]]
+name = "DynamicQuestHunt"
+source = 'truxx\Server\Objects\DynamicQuestHunt.cpp'
+source-guessed = true
+base = "DynamicQuest"
+fields = [
+    { name = "huntTime", key = "dynamic-quests.hunt-time", type = "float", note = "seconds since it was taken" },
+]
+
+[[class]]
+name = "DynamicQuestConvoy"
+source = 'truxx\Server\Objects\DynamicQuestConvoy.cpp'
+source-guessed = true
+base = "DynamicQuest"
+fields = [
+    { name = "escortedId", key = "dynamic-quests.convoy-escorted", type = "std::int32_t", note = "the escorted team" },
+]
+
+[[class]]
+name = "InfoLine"
+source = 'truxx\game\uiWindows\MainWindows\InfoLine.h'
+source-guessed = true
+fields = [
+    { name = "text", key = "item-info.line-text", type = "const char*", note = "an engine string (its text first)" },
+    { name = "id", key = "item-info.line-id", type = "std::uint32_t", note = "what the line tells ([item-info] line-id-...)" },
+]
+constants = [
+    { name = "Size", key = "item-info.line-size", type = "std::uint32_t" },
+]
+
+[[class]]
+name = "FuelBlock"
+source = 'truxx\Server\Objects\FuelBlock.h'
+source-guessed = true
+functions = [
+    { name = "AddToProperty", key = "chassis.add-to-property", returns = "void", parameters = "float amount", note = "its value plus amount times its scale, through its checker when it has one (the fuel burn subtracts)" },
+]
+
+[[class]]
+name = "Reply"
+source = 'truxx\game\UiMisc\Reply.cpp'
+fields = [
+    { name = "name", key = "dialogs.reply-name", type = "const char*", note = "an engine string (its text first)" },
+    { name = "text", key = "dialogs.reply-text", type = "const char*", note = "an engine string" },
+    { name = "role", key = "dialogs.reply-role", type = "std::int32_t", note = "PlayerRole, else the npc's line" },
+    { name = "condition", key = "dialogs.reply-condition", type = "const char*", note = "its script condition, an engine string" },
+    { name = "result", key = "dialogs.reply-result", type = "const char*", note = "its script result, an engine string" },
+]
+constants = [
+    { name = "PlayerRole", key = "dialogs.reply-role-player", type = "std::int32_t", note = "role: a reply the player picks" },
+]
+
+[[class]]
+name = "RepliesManager"
+source = 'truxx\game\UiMisc\RepliesManager.cpp'
+source-guessed = true
+fields = [
+    { name = "replies", key = "dialogs.replies-map-head", type = "ReplyNode*", note = "every reply by name: its map's head node" },
+]
+
+[[class]]
+name = "ConversationWnd"
+source = 'truxx\game\uiWindows\TownWindows\ConversationWnd.cpp'
+source-guessed = true
+base = "Wnd"
+fields = [
+    { name = "npcText", key = "dialogs.conversation-npc-text", type = "Wnd*", note = "the npc's text box: its caption is the npc's current line" },
+    { name = "replies", key = "dialogs.conversation-replies", type = "RepliesList*" },
+    { name = "dynamicQuest", key = "dialogs.conversation-dynamic-quest", type = "DynamicQuest*", note = "the town job its lines are about" },
+    { name = "npc", key = "dialogs.conversation-npc", type = "Npc*" },
+    { name = "conversationFlags", key = "dialogs.conversation-flags", type = "std::uint32_t", note = "EndedFlags: ended / ending" },
+]
+constants = [
+    { name = "EndedFlags", key = "dialogs.conversation-ended-flags", type = "std::uint32_t", note = "conversationFlags' bits of an ended or ending conversation" },
+]
+
+[[class]]
+name = "RepliesList"
+source = 'truxx\game\uiWindows\TownWindows\RepliesList.cpp'
+source-guessed = true
+base = "Wnd"
+fields = [
+    { name = "items", key = "dialogs.replies-items", type = "std::byte*", note = "its lines in order, ItemSize bytes each, an item's first the line" },
+    { name = "itemsEnd", key = "dialogs.replies-items-end", type = "std::byte*" },
+]
+constants = [
+    { name = "ItemSize", key = "dialogs.replies-item-size", type = "std::uint32_t" },
+    { name = "FirstReplyKey", key = "dialogs.replies-first-key", type = "std::int32_t", note = "the scan code of the key that picks the line at index 0 (1); the next ones pick the next lines" },
+    { name = "LastReplyKey", key = "dialogs.replies-last-key", type = "std::int32_t", note = "the scan code of the last such key (0)" },
+]
+
+[[class]]
+name = "ReplyLine"
+source = 'truxx\game\uiWindows\TownWindows\ReplyLine.cpp'
+source-guessed = true
+base = "ButtonWnd"
+fields = [
+    { name = "index", key = "dialogs.reply-line-index", type = "std::int32_t", note = "its place in the list (its caption's number - 1)" },
+    { name = "reply", key = "dialogs.reply-line-reply", type = "Reply*", note = "null: a line without one" },
+]
+globals = [
+    { name = "HoverColor", key = "dialogs.reply-line-hover-color", type = "std::uint32_t", note = "the text colour of a line under the mouse" },
+    { name = "Color", key = "dialogs.reply-line-color", type = "std::uint32_t", note = "the text colour of the other lines" },
+]
+
+[[class]]
+name = "NpcList"
+source = 'truxx\game\uiWindows\TownWindows\NpcList.cpp'
+source-guessed = true
+base = "Wnd"
+fields = [
+    { name = "items", key = "dialogs.npc-list-items", type = "std::byte*", note = "its npc buttons, ItemSize bytes each, an item's first the NpcButton" },
+    { name = "itemsEnd", key = "dialogs.npc-list-items-end", type = "std::byte*" },
+]
+constants = [
+    { name = "ItemSize", key = "dialogs.npc-list-item-size", type = "std::uint32_t" },
+]
+
+[[class]]
+name = "NpcButton"
+source = 'truxx\game\uiWindows\TownWindows\NpcButton.cpp'
+source-guessed = true
+base = "Wnd"
+fields = [
+    { name = "npcId", key = "dialogs.npc-button-npc-id", type = "std::int32_t" },
+    { name = "nameButton", key = "dialogs.npc-button-name-button", type = "Wnd*", note = "the npc's name, the talk's button" },
+]
+
+[[class]]
+name = "LevelNode"
+source = 'truxx\game\LevelNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "LevelNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "LevelNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "LevelNode*", note = "the head's: the last node" },
+    { name = "name", key = "map-visibility.node-key", type = "const char*", note = "the level's name, an engine string" },
+    { name = "map", key = "map-visibility.node-map", type = "VisibilityMap*" },
+]
+
+[[class]]
+name = "VisibilityMap"
+source = 'truxx\game\VisibilityMap.cpp'
+source-guessed = true
+fields = [
+    { name = "cells", key = "map-visibility.cells", type = "std::int32_t*", note = "its explored squares (1: shown)" },
+    { name = "cellsEnd", key = "map-visibility.cells-end", type = "std::int32_t*" },
+    { name = "levelName", key = "map-visibility.level-name", type = "const char*", note = "an engine string" },
+]
+
+[[class]]
+name = "LevelInfo"
+source = 'truxx\game\LevelInfo.cpp'
+source-guessed = true
+fields = [
+    { name = "objects", key = "map-info.level-objects-head", type = "MapObjectNode*", note = "its objects' infos by name: the map's head node" },
+]
+
+[[class]]
+name = "MapObjectNode"
+source = 'truxx\game\MapObjectNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "MapObjectNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "MapObjectNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "MapObjectNode*", note = "the head's: the last node" },
+    { name = "name", key = "map-info.object-node-key", type = "const char*", note = "the object's name, an engine string" },
+    { name = "info", key = "map-info.object-node-info", type = "MapObjectInfo*" },
+]
+
+[[class]]
+name = "PriceNode"
+source = 'truxx\game\PriceNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "PriceNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "PriceNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "PriceNode*", note = "the head's: the last node" },
+    { name = "prototypeId", key = "map-info.price-node-prototype", type = "std::int32_t" },
+    { name = "buy", key = "map-info.price-node-buy", type = "float", note = "what the player pays for one there" },
+    { name = "sell", key = "map-info.price-node-sell", type = "float", note = "what the player gets for one" },
+]
+
+[[class]]
+name = "Server"
+source = 'truxx\Server\server.cpp'
+fields = [
+    { name = "running", key = "server.running", type = "std::uint8_t", note = "set by its load: its update does nothing until then" },
+    { name = "world", key = "server.world", type = "void*", note = "the world (the weather manager lies in it)" },
+    { name = "level", key = "server.level", type = "Level*", note = "the level being played; null after its unload" },
+    { name = "paused", key = "server.paused", type = "std::uint8_t", note = "while set its update passes no time (F8)" },
+]
+globals = [
+    { name = "Instance", key = "server.variable", type = "Server*", note = "the game's server, made once when the game starts" },
+]
+
+[[class]]
+name = "Level"
+source = 'truxx\Server\Level.cpp'
+source-guessed = true
+fields = [
+    { name = "name", key = "level.name", type = "const char*", note = "what GetLevelName returns" },
+]
+
+[[class]]
+name = "RepositoryWnd"
+source = 'truxx\game\uiWindows\CharWindows\RepositoryWnd.cpp'
+source-guessed = true
+base = "DragDropItemsWnd"
+fields = [
+    { name = "repository", key = "inventory-ui.repository-window-repository", type = "GeomRepository*", note = "what it shows" },
+    { name = "kind", key = "inventory-ui.repository-window-kind", type = "std::int32_t", note = "0 the player's, 2 a shop's, ..." },
+]
+virtuals = [
+    { name = "SetRepository", key = "inventory-ui.repository-window-set-repository", returns = "std::int32_t", parameters = "GeomRepository* shown, std::int32_t repositoryKind", note = "keeps them and makes its cells anew from the repository" },
+]
+
+[[class]]
+name = "ItemDragMessage"
+source = 'truxx\game\uiWindows\CharWindows\ItemDragMessage.h'
+source-guessed = true
+fields = [
+    { name = "destination", key = "inventory-ui.drag-message-destination", type = "Wnd*" },
+    { name = "source", key = "inventory-ui.drag-message-source", type = "Wnd*", note = "the window the item comes from" },
+]

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol: a choice setting (a row; y: inside the row), as the game's cbGameDifficulty -->
+<Prefabs>
+	<Node
+		name="cbSetting"
+		class="ComboBoxWnd"
+		org="448.000 2.000 241.000 28.000"
+		style="576"
+		order="0"
+		id="0"
+		caption=""
+		tip=""
+		backimage=""
+		paneName="PaneComboBox"
+		scrollPaneName="Scroll1"
+		paneFlags="7"
+		wrap="2"
+		format="1"
+		font="1"
+		clientEdges="0.000 0.000 0.000 0.000"
+		wndColor="00000000"
+		textColor="ff404040"
+		textColorDisabled="ff7f7f7f"
+		state="0"
+		comboStyle="7"
+		maxListHeight="100.000"
+		selTextFixedHeight="28">
+		<Animations />
+	</Node>
+</Prefabs>

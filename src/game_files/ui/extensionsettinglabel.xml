@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="windows-1251" standalone="yes" ?>
+<!-- EngineProtocol: a setting's label (a row of an extension's page; y: inside the row),
+     as the game's lblAutoHelp -->
+<Prefabs>
+	<Node
+		name="lblSetting"
+		class="Wnd"
+		org="137.000 0.000 277.000 32.000"
+		style="2880"
+		order="0"
+		id="0"
+		caption=""
+		tip=""
+		backimage=""
+		paneName="defaultWnd"
+		scrollPaneName="Scroll1"
+		paneFlags="7"
+		wrap="0"
+		format="2"
+		font="0"
+		clientEdges="0.000 0.000 0.000 0.000"
+		wndColor="00000000"
+		textColor="ff404040"
+		textColorDisabled="ff7f7f7f">
+		<Animations />
+	</Node>
+</Prefabs>
