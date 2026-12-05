@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 45
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 46
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -157,7 +157,8 @@ enum
     EngineProtocolEvent_ScriptCinematic = 112,         /* EngineProtocolScriptCinematicEvent, can block (since API 1.38) */
     EngineProtocolEvent_ObjectParentChanged = 113,     /* EngineProtocolObjectParentChangedEvent (since API 1.43) */
     EngineProtocolEvent_TownArticleChanged = 114,      /* EngineProtocolTownArticleChangedEvent (since API 1.43) */
-    EngineProtocolEvent_Count = 115
+    EngineProtocolEvent_VehicleModifierDropped = 115,  /* EngineProtocolVehicleModifierDroppedEvent (since API 1.46) */
+    EngineProtocolEvent_Count = 116
 };
 
 /* What a listener answers. The first Block ends the dispatch; events that cannot block ignore it. */
@@ -811,6 +812,17 @@ typedef struct EngineProtocolVehicleHealthLostEvent
     float healthBefore;
     float healthAfter;
 } EngineProtocolVehicleHealthLostEvent;
+
+/* A health or fuel change ("hp", "maxhp", "fuel", "maxfuel" modifier) of a vehicle that has no CHASSIS part was
+ * dropped (since API 1.46): the game reads that part for them without checking it is there, so it would crash.
+ * The game itself makes no vehicle without its CHASSIS that still has parts to hit; a listener learns of one
+ * (logged by EngineProtocol once for a burst on one vehicle). Raised for each dropped modifier. Game thread. */
+typedef struct EngineProtocolVehicleModifierDroppedEvent
+{
+    int32_t objectId;
+    void* vehicle;
+    const char* modifierName;  /* the property it would change, e.g. "hp" */
+} EngineProtocolVehicleModifierDroppedEvent;
 
 typedef struct EngineProtocolVehicleDamagedEvent
 {

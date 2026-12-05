@@ -4940,6 +4940,13 @@ remove-item = { address = 0x004AC950, code = "53 56 57 8B 7C 24 10" }
 # The engine's strings (12 bytes: char* text, uint32 capacity, char inline[4]); the functions
 # EngineProtocol hands one to read only the text. A long text's memory is the engine's allocator's
 # ([memory] free-function frees it); a short one lies in the string itself, at inline-text.
+# A Modifier (Modifier.cpp, entries of 0x38 bytes): a queued change of an object's property, made by Lua
+# obj:AddModifier(property, modification) and by the hits ([objects] damage, [hooks] vehicle-damage). An object keeps
+# them in a vector at +0xA0 that its update ([objects] object-update) hands one by one to its function table +0x88
+# ([hooks] vehicle-process-modifier for a Vehicle) and then clears.
+[modifier]
+name = { value = 0x0C, in = "hooks.vehicle-process-modifier" }   # String: the property's name ("hp", "fuel", "belong", ...)
+
 [string]
 text        = 0x00   # char*: the text; the inline buffer's address for a short or empty one (a null one
                      # reads as empty: assign tests it)
@@ -6190,6 +6197,12 @@ vehicle-damage = { address = 0x005E6C20, code = "81 EC DC 00 00 00" }   # sub es
 # modifier (and the fuel ones) lowers or sets the chassis' health. [hooks] vehicle-damage only queues its
 # "hp" and "dur" modifiers (0x0068EAC0, a vector of 0x38-byte entries): the health of a hit changes when the
 # queue is processed, up to a frame later, so nothing reads the hit's loss at the end of Damage.
+# It handles four modifiers itself, after the base's ([modifier] name compared): "hp" (the CHASSIS part's health),
+# "maxhp", "fuel" and "maxfuel" (its blocks at +0x2C8 and +0x3A0, [chassis] get-fuel-block); each finds the
+# CHASSIS part by the slot name and reads it without checking that it was found: such a modifier on a vehicle without
+# a CHASSIS part reads near address 0 (an access violation at its read of +0x370). The game never makes such a
+# vehicle while it has other parts: its death blows the chassis off last, a burning wreck's chance losses skip it
+# ([vehicle] wreck-update). EngineProtocol drops these four there (VehicleModifierDroppedEvent).
 vehicle-process-modifier = { address = 0x005DA2D0, code = "53 8B 5C 24 08 56 53 8B F1" }   # push ebx; mov ebx,[esp+8]; push esi; push ebx; mov esi,ecx
 wheel-break = { address = 0x005EF7F0, code = "81 EC 8C 00 00 00 56 8B F1" }   # sub esp,0x8c; push esi; mov esi,ecx
 # void __thiscall Vehicle::UpdatePhysicsByDistance() - the physics level of detail ([vehicle]

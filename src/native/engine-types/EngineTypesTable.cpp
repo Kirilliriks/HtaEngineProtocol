@@ -344,6 +344,7 @@ namespace EngineTypes
         {"string", "text", 0x0},  // String::text
         {"string", "capacity", 0x4},  // String::capacity
         {"string", "inline-text", 0x8},  // String::inlineText
+        {"modifier", "name", 0xC},  // Modifier::name
         {"timer", "time", 0x0},  // Timer::time
         {"timer", "speed", 0x38},  // Timer::speed
         {"memory", "ai-enemies-ramming-damage-coeff", 0x26B8},  // ConsoleVariables::AiEnemiesRammingDamageCoeff

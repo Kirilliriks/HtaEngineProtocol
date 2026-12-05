@@ -17,6 +17,13 @@
 #include "objects/EngineClass.h"
 #include "objects/EngineMemory.h"
 #include "objects/EngineObject.h"
+#include "stringm3d.h"
+#include "truxx/Server/Modifier.h"
+#include "truxx/Server/Objects/VehiclePartNode.h"
+
+#include <algorithm>
+#include <array>
+#include <string_view>
 
 namespace Engine
 {
@@ -26,6 +33,9 @@ namespace Engine
         constexpr std::size_t MaximumSlotNameLength = 64;
         // a vehicle has a handful of wheels; more entries than this are not looked at
         constexpr int MaximumWheels = 64;
+        // The modifiers Vehicle::ProcessModifier handles itself ([hooks] vehicle-process-modifier): each reads the
+        // vehicle's CHASSIS part without checking that the vehicle has one.
+        constexpr std::array<std::string_view, 4> ChassisModifiers{"hp", "maxhp", "fuel", "maxfuel"};
 
         // The slot of the vehicle's CHASSIS part, which only its death takes off in the game:
         // Vehicle::Update reads a living vehicle's chassis without checking that it is there.
@@ -142,7 +152,7 @@ namespace Engine
                CodePatcher::Install(Protocol::Get().hooks.wheelBreak, &WheelBreakHook, originalWheelBreak, errorMessage);
     }
 
-    bool VehiclePartLoss::InstallHealthLost(std::string& errorMessage)
+    bool VehiclePartLoss::InstallProcessModifier(std::string& errorMessage)
     {
         return originalProcessModifier != nullptr ||
                CodePatcher::Install(Protocol::Get().hooks.vehicleProcessModifier, &ProcessModifierHook, originalProcessModifier, errorMessage);
@@ -159,7 +169,13 @@ namespace Engine
         const std::uintptr_t chassis = GetChassis(vehicle);
         if (chassis == 0)
         {
-            return originalProcessModifier(vehicle, unused, modifier);
+            const char* const name = reinterpret_cast<const hta::String*>(hta::Modifier::At(modifier)->name)->text;
+            if (name == nullptr || std::ranges::find(ChassisModifiers, std::string_view(name)) == ChassisModifiers.end())
+            {
+                return originalProcessModifier(vehicle, unused, modifier);
+            }
+            ReportDroppedModifier(vehicle, name);
+            return 1;  // handled: the object's update goes on with its next modifier and clears them all after
         }
         const float before = hta::Chassis::At(chassis)->health;
         const std::uint8_t result = originalProcessModifier(vehicle, unused, modifier);
@@ -175,6 +191,23 @@ namespace Engine
             }
         }
         return result;
+    }
+
+    void VehiclePartLoss::ReportDroppedModifier(std::uintptr_t vehicle, const char* modifierName)
+    {
+        const int objectId = EngineObject::At(vehicle)->GetId();
+        if (objectId != lastDroppedVehicleId)  // the hits of a burst on one vehicle: one line
+        {
+            lastDroppedVehicleId = objectId;
+            std::string parts;
+            hta::ForEachObject(hta::Vehicle::At(vehicle)->parts, hta::MaximumParts, [&parts](std::uintptr_t part)
+                               { parts += (parts.empty() ? "" : ", ") + std::string(EngineObject::At(part)->GetName()); });
+            Log::Write("vehicle {} '{}' has no CHASSIS part: its '{}' modifier dropped (the game would read the missing "
+                       "part); its parts: {}",
+                       objectId, EngineObject::At(vehicle)->GetName(), modifierName, parts.empty() ? "none" : parts);
+        }
+        EngineProtocolVehicleModifierDroppedEvent event{objectId, reinterpret_cast<void*>(vehicle), modifierName};
+        EventDispatcher::Dispatch(EngineProtocolEvent_VehicleModifierDropped, &event);
     }
 
     // The game runs Break again for a wheel broken already when it reapplies the wheel's state:

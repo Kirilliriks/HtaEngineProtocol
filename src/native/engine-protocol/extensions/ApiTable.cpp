@@ -94,7 +94,7 @@ namespace
         "StaticAutoGunDamage", "StaticAutoGunDestroyed", "GunShot", "VehicleDamaged", "VehicleWheelBroken", "GunShotResolved", "VehicleHealthLost",
         "SettlementVehicleSpawn", "VehicleGetUnstuckAsked", "TownPricesRecorded", "HudCounter", "HelpShow",
         "ItemInfoFilled", "ItemSlotHighlight", "RepositoryItemsChange", "TriggerActivation", "ScriptCinematic",
-        "ObjectParentChanged", "TownArticleChanged",
+        "ObjectParentChanged", "TownArticleChanged", "VehicleModifierDropped",
     });
     // a name for every event (a new event without one would be a null name in the log)
     static_assert(EventTypeNames.size() == EngineProtocolEvent_Count);

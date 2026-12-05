@@ -9,7 +9,9 @@
 // which objects it made).
 // Wheel::Break (a wheel shot: it shows as broken, it stays on) is wrapped to raise
 // VehicleWheelBrokenEvent the first time; a listener may block it.
-// Vehicle::ProcessModifier is wrapped to raise VehicleHealthLostEvent when it lowers the health.
+// Vehicle::ProcessModifier is wrapped to raise VehicleHealthLostEvent when it lowers the health, and to drop the
+// modifiers that read the CHASSIS part of a vehicle that has none, which the game would crash on: logged, with
+// VehicleModifierDroppedEvent.
 
 #pragma once
 
@@ -38,7 +40,9 @@ namespace Engine
                          float force);
 
         static bool InstallWheelBreak(std::string& errorMessage);
-        static bool InstallHealthLost(std::string& errorMessage);
+        // Vehicle::ProcessModifier's patch: VehicleHealthLostEvent, VehicleModifierDroppedEvent and the CHASSIS guard,
+        // made at EngineProtocol's start (every game, with or without an extension).
+        static bool InstallProcessModifier(std::string& errorMessage);
         // Its shot wheels, bit N for the wheel at index N; 0: none, or no such vehicle.
         static std::uint32_t GetBrokenWheels(int vehicleObjectId);
         // Its wheel breaks through the game's own Wheel::Break, no event raised. False (logged): no
@@ -49,6 +53,8 @@ namespace Engine
         // bool __thiscall Vehicle::ProcessModifier(Modifier* modifier), ret 0x4
         static std::uint8_t __fastcall ProcessModifierHook(std::uintptr_t vehicle, std::uintptr_t unused, std::uintptr_t modifier);
         static std::uintptr_t GetChassis(std::uintptr_t vehicle);
+        // Logs (once for a burst on one vehicle) and raises VehicleModifierDroppedEvent.
+        static void ReportDroppedModifier(std::uintptr_t vehicle, const char* modifierName);
         // void __thiscall Wheel::Break()
         static void __fastcall WheelBreakHook(std::uintptr_t wheel, std::uintptr_t unused);
         // void __thiscall BreakOffPart(VehiclePart* part, float force), ret 0x8
@@ -74,6 +80,7 @@ namespace Engine
         static inline WheelBreakFunction originalWheelBreak = nullptr;
         using ProcessModifierFunction = std::uint8_t(__fastcall*)(std::uintptr_t vehicle, std::uintptr_t unused, std::uintptr_t modifier);
         static inline ProcessModifierFunction originalProcessModifier = nullptr;
+        static inline int lastDroppedVehicleId = -1;  // the vehicle of the last logged drop
         static inline BreakOffPartFunction originalBreakOffPart = nullptr;
         static inline BlowOffPartFunction originalBlowOffPart = nullptr;
     };

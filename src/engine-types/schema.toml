@@ -974,6 +974,13 @@ functions = [
 ]
 
 [[class]]
+name = "Modifier"
+source = 'truxx\Server\Modifier.cpp'
+fields = [
+    { name = "name", key = "modifier.name", type = "std::byte", count = 12, note = "a String (stringm3d.h): the property it changes, \"hp\", \"fuel\", ..." },
+]
+
+[[class]]
 name = "Timer"
 source = 'core\Timer.cpp'
 source-guessed = true

@@ -22,6 +22,7 @@
 #include "engine/Renderer.h"
 #include "engine/RepositoryHooks.h"
 #include "engine/ServerHooks.h"
+#include "engine/VehiclePartLoss.h"
 #include "engine/Texts.h"
 #include "extensions/ApiTable.h"
 #include "extensions/EventDispatcher.h"
@@ -146,6 +147,11 @@ namespace
         if (!Engine::ServerHooks::Install(errorMessage))
         {
             Log::Write("the address space NOT logged at a level's load: {}", errorMessage);
+        }
+        if (!Engine::VehiclePartLoss::InstallProcessModifier(errorMessage))
+        {
+            Log::Write("a vehicle without its CHASSIS part is NOT guarded: its health or fuel change crashes the game: {}",
+                       errorMessage);
         }
 #ifdef ENGINE_PROTOCOL_DEBUG
         if (!Engine::MethodCallCheck::Install(errorMessage))

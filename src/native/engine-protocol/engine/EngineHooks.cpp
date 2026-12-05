@@ -110,7 +110,8 @@ namespace Engine
         case EngineProtocolEvent_VehicleDamaged:
             return VehicleHooks::InstallDamage(errorMessage);
         case EngineProtocolEvent_VehicleHealthLost:
-            return VehiclePartLoss::InstallHealthLost(errorMessage);
+        case EngineProtocolEvent_VehicleModifierDropped:
+            return VehiclePartLoss::InstallProcessModifier(errorMessage);
         case EngineProtocolEvent_VehicleWheelBroken:
             return VehiclePartLoss::InstallWheelBreak(errorMessage);
         case EngineProtocolEvent_VehicleDropChest:

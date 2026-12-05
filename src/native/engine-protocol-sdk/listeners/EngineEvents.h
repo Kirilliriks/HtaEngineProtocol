@@ -18,7 +18,8 @@
 //                       PlayerVehicleDestroyedEvent (can block), VehicleDamageEvent (can block),
 //                       VehicleDamagedEvent, VehicleHealthLostEvent, VehicleWheelBrokenEvent (can block),
 //                       VehicleDropChestEvent (can block), VehicleCustomControlEvent (can block),
-//                       VehicleAppearanceEvent, VehicleAiFireEvent (can block), VehicleGhostRemovedEvent
+//                       VehicleAppearanceEvent, VehicleAiFireEvent (can block), VehicleGhostRemovedEvent,
+//                       VehicleModifierDroppedEvent
 //     VehiclePartLoss   VehiclePartLostEvent (can block, stage Before)
 //     VehiclePartDamage VehiclePartHealthChangedEvent
 //     Repository        RepositoryOverflowEvent, ObjectRepositoryChangedEvent, RepositoryItemsChangeEvent (can
@@ -140,6 +141,7 @@ using PassToMapEvent = EngineProtocolPassToMapEvent;
 using VehicleDamageEvent = EngineProtocolVehicleDamageEvent;
 using VehicleDamagedEvent = EngineProtocolVehicleDamagedEvent;
 using VehicleHealthLostEvent = EngineProtocolVehicleHealthLostEvent;
+using VehicleModifierDroppedEvent = EngineProtocolVehicleModifierDroppedEvent;
 using VehicleWheelBrokenEvent = EngineProtocolVehicleWheelBrokenEvent;
 using KeyboardInputEvent = EngineProtocolKeyboardInputEvent;
 using VehicleDropChestEvent = EngineProtocolVehicleDropChestEvent;
@@ -263,6 +265,7 @@ ENGINE_PROTOCOL_EVENT_TYPE(PassToMapEvent, EngineProtocolEvent_PassToMap)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleDamageEvent, EngineProtocolEvent_VehicleDamage)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleDamagedEvent, EngineProtocolEvent_VehicleDamaged)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleHealthLostEvent, EngineProtocolEvent_VehicleHealthLost)
+ENGINE_PROTOCOL_EVENT_TYPE(VehicleModifierDroppedEvent, EngineProtocolEvent_VehicleModifierDropped)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleWheelBrokenEvent, EngineProtocolEvent_VehicleWheelBroken)
 ENGINE_PROTOCOL_EVENT_TYPE(KeyboardInputEvent, EngineProtocolEvent_KeyboardInput)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleDropChestEvent, EngineProtocolEvent_VehicleDropChest)
