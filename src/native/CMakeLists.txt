@@ -287,6 +287,8 @@ set(engine_protocol_sources
     engine-protocol/engine/WanderersManagerHooks.h
     engine-protocol/engine/WeatherManagerHooks.cpp
     engine-protocol/engine/WeatherManagerHooks.h
+    engine-protocol/engine/debug/AddressSpaceLog.cpp
+    engine-protocol/engine/debug/AddressSpaceLog.h
     engine-protocol/engine/debug/CallStack.cpp
     engine-protocol/engine/debug/CallStack.h
     engine-protocol/engine/debug/FrameStallSampler.cpp

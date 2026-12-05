@@ -6,7 +6,8 @@
 //  3. the API table, bound here too (the SDK's objects and Lua code serve EngineProtocol itself);
 //  4. the game's Lua state (created once while hta.exe starts, before it loads the input plugin);
 //  5. the extensions in data\extensions.
-// Engine functions are patched later, when the first listener of their event is added.
+// Engine functions are patched later, when the first listener of their event is added; Server::Init at once, as
+// every level's load logs the address space (AddressSpaceLog), with or without extensions.
 //
 // Shutdown, on the game's thread as its exit routine starts ([hooks] application-exit): the
 // extensions stop (in reverse order), the patches are removed. Not in a DllMain: the game frees
@@ -20,6 +21,7 @@
 #include "engine/NpcTalk.h"
 #include "engine/Renderer.h"
 #include "engine/RepositoryHooks.h"
+#include "engine/ServerHooks.h"
 #include "engine/Texts.h"
 #include "extensions/ApiTable.h"
 #include "extensions/EventDispatcher.h"
@@ -140,6 +142,10 @@ namespace
         if (!Engine::RepositoryHooks::InstallItemCleanup(errorMessage))
         {
             Log::Write("the items of removed trucks' trunks NOT removed with them: {}", errorMessage);
+        }
+        if (!Engine::ServerHooks::Install(errorMessage))
+        {
+            Log::Write("the address space NOT logged at a level's load: {}", errorMessage);
         }
 #ifdef ENGINE_PROTOCOL_DEBUG
         if (!Engine::MethodCallCheck::Install(errorMessage))

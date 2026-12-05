@@ -39,6 +39,8 @@ namespace Engine
         constexpr float RowHeight = 36.0f;
         constexpr float KeysGap = 4.0f;
         constexpr float KeysHeight = 176.0f;  // extensionkeyframe.xml
+        // The key list's frame at its shortest: its borders (16, extensionkeylist.xml) and about four lines.
+        constexpr float MinimumKeysHeight = 96.0f;
         constexpr float ButtonsTop = 590.0f;
 
         constexpr std::int32_t ClickedCommand = 1;
@@ -189,6 +191,18 @@ namespace Engine
             part->SetPosition(place.x, place.y + top * UserInterface::GetLayoutScale());
             UserInterface::AddChildWindow(page->GetAddress(), part->GetAddress());
             return part;
+        }
+
+        // A part made shorter at its bottom by height (layout pixels).
+        void Shorten(EngineWindow* part, float height)
+        {
+            if (part == nullptr || height <= 0.0f)
+            {
+                return;
+            }
+            EngineWindow::Rectangle place = part->GetRectangle();
+            place.height -= height * UserInterface::GetLayoutScale();
+            part->SetRectangle(place);
         }
 
         void SetChecked(EngineWindow* check, bool checked)
@@ -353,8 +367,11 @@ namespace Engine
 
             if (!page->keys.empty())
             {
+                // The key list takes the room the rows leave above the buttons, at most its layout's height: on a
+                // page with more rows it is shorter and scrolls.
                 const float keysTop = top + KeysGap;
-                if (keysTop + KeysHeight > ButtonsTop)
+                const float keysHeight = std::min(KeysHeight, ButtonsTop - keysTop);
+                if (keysHeight < MinimumKeysHeight)
                 {
                     Log::Write("options: no room on the page of {} for its keys", settings.extensionName);
                     page->keys.clear();
@@ -362,7 +379,8 @@ namespace Engine
                 else if (EngineWindow* const list = AddPart(window, "StringsListBoxWnd", "extensionkeylist.xml", keysTop))
                 {
                     page->keyList = list->As<EngineListBoxWindow>();
-                    AddPart(window, "Wnd", "extensionkeyframe.xml", keysTop);
+                    Shorten(list, KeysHeight - keysHeight);
+                    Shorten(AddPart(window, "Wnd", "extensionkeyframe.xml", keysTop), KeysHeight - keysHeight);
                     page->apply = AddPart(window, "ButtonWnd", "extensionkeyapply.xml", 0.0f);
                     AddPart(window, "Wnd", "extensionkeyapplyemboss.xml", 0.0f);
                     page->defaults = AddPart(window, "ButtonWnd", "extensionkeydefault.xml", 0.0f);

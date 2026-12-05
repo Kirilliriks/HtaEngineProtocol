@@ -5,10 +5,14 @@
 #include "truxx/Server/server.h"
 
 #include "engine/ScriptThreads.h"
+#include "engine/debug/AddressSpaceLog.h"
 #include "protocol/Protocol.h"
 #include "extensions/EventDispatcher.h"
 #include "memory/CodePatcher.h"
 #include "objects/EngineMemory.h"
+
+#include <format>
+#include <string>
 
 namespace Engine
 {
@@ -31,6 +35,7 @@ namespace Engine
         originalInit(server, unused, game);
         ScriptThreads::DropAll();  // their triggers were the level's before
         const std::string levelName(GetLevelName());
+        AddressSpaceLog::Write(std::format("level '{}'", levelName));
         EngineProtocolLevelLoadedEvent event{levelNumber++, levelName.c_str()};
         EventDispatcher::Dispatch(EngineProtocolEvent_LevelLoaded, &event);
     }
