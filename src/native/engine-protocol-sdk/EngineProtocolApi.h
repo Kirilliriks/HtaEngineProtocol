@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 46
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 47
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -3752,6 +3752,21 @@ typedef struct EngineProtocolApi
      * the ground. Nonzero: done; zero: it lies in no repository, or its parent is no chest. Game thread.
      * (since API 1.45) */
     int32_t(ENGINE_PROTOCOL_CALL* ForgetObjectChest)(int32_t objectId);
+    /* A truck's cabin gadgets: the cabin's prototype numbers its gadget slots (no part slot names them, a vehicle's
+     * part functions do not see them). Up to capacity of them in slot order: each one's slot and object id. How many;
+     * -1: not a vehicle. Game thread. (since API 1.47) */
+    int32_t(ENGINE_PROTOCOL_CALL* GetVehicleGadgets)(void* vehicle, int32_t* slots, int32_t* objectIds, int32_t capacity);
+    /* The gadget slot's window gives vehicle's gadget in slot, as the game's window does (the gadget's change of the
+     * vehicle undone), to repository's first free place; repository null: it lies in none (the caller removes it or
+     * puts it elsewhere). Its object id; -1 (logged) when the slot holds none or the repository has no room (then it
+     * stays). Game thread. (since API 1.47) */
+    int32_t(ENGINE_PROTOCOL_CALL* TakeVehicleGadget)(void* vehicle, int32_t slot, void* repository);
+    /* ... and the other way, as the slot's window takes one (the game's AddGadget: only a slot of the cabin that takes
+     * that gadget): gadgetObjectId, lying in repository (null: in none, e.g. just made by LoadObjectXml), into
+     * vehicle's empty gadget slot. Nonzero: done; zero (logged): no gadget there, the slot holds one or does not take
+     * it (then it is back where it lay). Game thread. (since API 1.47) */
+    int32_t(ENGINE_PROTOCOL_CALL* PutVehicleGadget)(void* vehicle, int32_t slot, void* repository,
+                                                    int32_t gadgetObjectId);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */

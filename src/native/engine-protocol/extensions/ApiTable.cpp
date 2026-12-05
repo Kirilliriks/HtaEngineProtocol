@@ -1716,6 +1716,27 @@ namespace
         return Engine::Inventory::ForgetChest(objectId) ? 1 : 0;
     }
 
+    std::int32_t ENGINE_PROTOCOL_CALL GetVehicleGadgets(void* vehicle, std::int32_t* slots, std::int32_t* objectIds,
+                                                        std::int32_t capacity)
+    {
+        return Engine::Inventory::GetGadgets(reinterpret_cast<std::uintptr_t>(vehicle), slots, objectIds, capacity);
+    }
+
+    std::int32_t ENGINE_PROTOCOL_CALL TakeVehicleGadget(void* vehicle, std::int32_t slot, void* repository)
+    {
+        return Engine::Inventory::TakeGadget(reinterpret_cast<std::uintptr_t>(vehicle), slot,
+                                             reinterpret_cast<std::uintptr_t>(repository));
+    }
+
+    std::int32_t ENGINE_PROTOCOL_CALL PutVehicleGadget(void* vehicle, std::int32_t slot, void* repository,
+                                                       std::int32_t gadgetObjectId)
+    {
+        return Engine::Inventory::PutGadget(reinterpret_cast<std::uintptr_t>(vehicle), slot,
+                                            reinterpret_cast<std::uintptr_t>(repository), gadgetObjectId)
+                   ? 1
+                   : 0;
+    }
+
     std::int32_t ENGINE_PROTOCOL_CALL IsTownOriginalObject(void* town, std::int32_t objectId)
     {
         return Engine::TownStorages::IsOriginalObject(reinterpret_cast<std::uintptr_t>(town), objectId) ? 1 : 0;
@@ -2403,6 +2424,9 @@ const EngineProtocolApi& ApiTable::Build(const Protocol& gameData, std::string_v
     api.ReplaceTownOriginalObject = &ReplaceTownOriginalObject;
     api.RefreshRepositoryViews = &RefreshRepositoryViews;
     api.ForgetObjectChest = &ForgetObjectChest;
+    api.GetVehicleGadgets = &GetVehicleGadgets;
+    api.TakeVehicleGadget = &TakeVehicleGadget;
+    api.PutVehicleGadget = &PutVehicleGadget;
     api.SetCinematicLineSkip = &SetCinematicLineSkip;
     api.SetCinematicEndHeld = &SetCinematicEndHeld;
     api.SetDynamicQuestLogicDisabled = &SetDynamicQuestLogicDisabled;

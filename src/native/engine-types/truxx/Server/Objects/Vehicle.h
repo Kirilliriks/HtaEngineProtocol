@@ -18,6 +18,8 @@ namespace hta
 {
     struct Cabin;
     struct FuelBlock;
+    struct Gadget;
+    struct GadgetNode;
     struct Path;
     struct VehiclePart;
 
@@ -33,7 +35,9 @@ namespace hta
         std::uint8_t immortalMode;  // 0x1BE vehicle.immortal-mode (Vehicle)
         std::byte unknown1BF[0x15];
         float timeAfterDeath;  // 0x1D4 vehicle.time-after-death (Vehicle)
-        std::byte unknown1D8[0x40];
+        std::byte unknown1D8[0x18];
+        GadgetNode* gadgetsHead;  // 0x1F0 vehicle.gadgets-head (Vehicle): its cabin's gadgets, std::map<int slot, Gadget*>: its head node
+        std::byte unknown1F4[0x24];
         std::uint8_t maxSpeedLimited;  // 0x218 vehicle.max-speed-limited (Vehicle): maxSpeedLimit applies
         std::byte unknown219[0x3];
         float maxSpeedLimit;  // 0x21C vehicle.max-speed-limit (Vehicle): m/s
@@ -118,6 +122,8 @@ namespace hta
         void NotifyPlaced(std::int32_t argument) { EngineTypes::FunctionAt<void(__thiscall*)(Vehicle*, std::int32_t)>(EngineTypes::Address::Vehicle_NotifyPlaced)(this, argument); }
         // vehicle.fill-ground (Vehicle), at the running build's address: its ground repository filled from the chests around it
         void FillGround() { EngineTypes::FunctionAt<void(__thiscall*)(Vehicle*)>(EngineTypes::Address::Vehicle_FillGround)(this); }
+        // vehicle.add-gadget (Vehicle), at the running build's address: into the slot its slot field names (-1: the first free one that takes it) with the gadget's change of the vehicle; false: no such slot
+        bool AddGadget(Gadget* gadget) { return EngineTypes::FunctionAt<bool(__thiscall*)(Vehicle*, Gadget*)>(EngineTypes::Address::Vehicle_AddGadget)(this, gadget); }
         // vehicle.take-from-ground (Vehicle), at the running build's address: the ground's items into its trunk; taken: a std::vector<int> of the object ids taken
         std::uint8_t TakeFromGround(std::uint32_t fromChests, std::int32_t* count, void* taken) { return EngineTypes::FunctionAt<std::uint8_t(__thiscall*)(Vehicle*, std::uint32_t, std::int32_t*, void*)>(EngineTypes::Address::Vehicle_TakeFromGround)(this, fromChests, count, taken); }
         // vehicle.lock-timeout-variable, the global at the running build's address: how long a rocket lock holds (globalproperties.xml LockTimeout)
@@ -135,6 +141,7 @@ namespace hta
     static_assert(offsetof(Vehicle, godMode) == 0x1BD);
     static_assert(offsetof(Vehicle, immortalMode) == 0x1BE);
     static_assert(offsetof(Vehicle, timeAfterDeath) == 0x1D4);
+    static_assert(offsetof(Vehicle, gadgetsHead) == 0x1F0);
     static_assert(offsetof(Vehicle, maxSpeedLimited) == 0x218);
     static_assert(offsetof(Vehicle, maxSpeedLimit) == 0x21C);
     static_assert(offsetof(Vehicle, throttle) == 0x22C);

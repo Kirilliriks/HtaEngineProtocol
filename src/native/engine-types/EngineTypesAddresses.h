@@ -42,6 +42,7 @@ namespace EngineTypes
         Vehicle_SetGamePositionOnGround,
         Vehicle_NotifyPlaced,
         Vehicle_FillGround,
+        Vehicle_AddGadget,
         Vehicle_TakeFromGround,
         Vehicle_LockTimeout,
         Vehicle_PhysicsTurnOnDistance,

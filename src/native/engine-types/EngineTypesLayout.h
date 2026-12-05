@@ -13,5 +13,5 @@
 
 namespace EngineTypes
 {
-    inline constexpr std::uint32_t layoutHash = 0x63AED62D;
+    inline constexpr std::uint32_t layoutHash = 0x09B1D458;
 }

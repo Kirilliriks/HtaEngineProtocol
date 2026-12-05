@@ -446,6 +446,32 @@ bool EngineVehicle::PutSlotPart(const std::string& slotName, EngineRepository& r
     return EngineProtocol::GetApi().PutVehicleSlotPart(this, slotName.c_str(), &repository, partObjectId) != 0;
 }
 
+std::map<std::int32_t, std::int32_t> EngineVehicle::GetGadgets() const
+{
+    constexpr std::int32_t MaximumGadgets = 64;
+    std::array<std::int32_t, MaximumGadgets> slots{};
+    std::array<std::int32_t, MaximumGadgets> objectIds{};
+    const std::int32_t count = EngineProtocol::GetApi().GetVehicleGadgets(const_cast<EngineVehicle*>(this), slots.data(),
+                                                                          objectIds.data(), MaximumGadgets);
+    std::map<std::int32_t, std::int32_t> gadgets;
+    for (std::int32_t index = 0; index < count; ++index)
+    {
+        gadgets[slots[index]] = objectIds[index];
+    }
+    return gadgets;
+}
+
+std::optional<std::int32_t> EngineVehicle::TakeGadget(std::int32_t slot, EngineRepository* repository)
+{
+    const std::int32_t gadgetId = EngineProtocol::GetApi().TakeVehicleGadget(this, slot, repository);
+    return gadgetId >= 0 ? std::optional<std::int32_t>(gadgetId) : std::nullopt;
+}
+
+bool EngineVehicle::PutGadget(std::int32_t slot, EngineRepository* repository, std::int32_t gadgetObjectId)
+{
+    return EngineProtocol::GetApi().PutVehicleGadget(this, slot, repository, gadgetObjectId) != 0;
+}
+
 bool EngineVehicle::MoveSlotPart(const std::string& slotName, EngineVehicle& to, const std::string& toSlotName)
 {
     return EngineProtocol::GetApi().MoveVehicleSlotPart(this, slotName.c_str(), &to, toSlotName.c_str()) != 0;

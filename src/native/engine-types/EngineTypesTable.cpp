@@ -80,6 +80,7 @@ namespace EngineTypes
         {"vehicle", "cargo-repository", 0x34C},  // Vehicle::cargoRepository
         {"vehicle", "ground-repository", 0x350},  // Vehicle::groundRepository
         {"vehicle", "lights-state", 0x358},  // Vehicle::lightsState
+        {"vehicle", "gadgets-head", 0x1F0},  // Vehicle::gadgetsHead
         {"vehicle", "towed-vehicle-id", 0x3B4},  // Vehicle::towedVehicleId
         {"vehicle", "lights-state-headlights", 0x4},  // Vehicle::LightsStateHeadlights
         {"vehicle", "headlights-on", 0xD},  // Vehicle::HeadlightsOn
@@ -546,6 +547,13 @@ namespace EngineTypes
         {"complex-physic-obj", "part-node-name", 0xC},  // VehiclePartNode::slotName
         {"vehicle", "part-node-object", 0x18},  // VehiclePartNode::object
         {"vehicle", "part-node-is-nil", 0x1D},  // VehiclePartNode::isNil
+        {"tree", "node-left", 0x0},  // GadgetNode::left
+        {"tree", "node-parent", 0x4},  // GadgetNode::parent
+        {"tree", "node-right", 0x8},  // GadgetNode::right
+        {"vehicle", "gadget-node-slot", 0xC},  // GadgetNode::slot
+        {"vehicle", "gadget-node-object", 0x10},  // GadgetNode::object
+        {"vehicle", "gadget-node-is-nil", 0x15},  // GadgetNode::isNil
+        {"gadget", "slot", 0xC0},  // Gadget::slot
         {"tree", "node-left", 0x0},  // CompoundGunNode::left
         {"tree", "node-parent", 0x4},  // CompoundGunNode::parent
         {"tree", "node-right", 0x8},  // CompoundGunNode::right
@@ -749,6 +757,7 @@ namespace EngineTypes
         {"workshop", "set-position-on-ground", true},  // Address::Vehicle_SetGamePositionOnGround
         {"workshop", "vehicle-placed-message", true},  // Address::Vehicle_NotifyPlaced
         {"vehicle", "fill-ground", true},  // Address::Vehicle_FillGround
+        {"vehicle", "add-gadget", true},  // Address::Vehicle_AddGadget
         {"vehicle", "take-from-ground", true},  // Address::Vehicle_TakeFromGround
         {"vehicle", "lock-timeout-variable", false},  // Address::Vehicle_LockTimeout
         {"vehicle", "physics-turn-on-distance-variable", false},  // Address::Vehicle_PhysicsTurnOnDistance
@@ -909,5 +918,5 @@ namespace EngineTypes
     };
     const std::size_t addressCount = static_cast<std::size_t>(Address::Count);
     static_assert(sizeof(addressEntries) / sizeof(addressEntries[0]) == addressCount);
-    std::uintptr_t addresses[185] = {};
+    std::uintptr_t addresses[186] = {};
 }

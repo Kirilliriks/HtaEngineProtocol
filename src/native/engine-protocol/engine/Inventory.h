@@ -107,6 +107,18 @@ namespace Engine
         // object. False (logged) when the slot holds a part, the part lies in a repository or the
         // slot did not take it.
         static bool PutLoosePart(std::uintptr_t vehicle, const char* slotName, std::uintptr_t part);
+        // The cabin's gadgets ([vehicle] gadgets-head), up to capacity in slot order: each one's slot and object id;
+        // how many (-1: not a vehicle).
+        static std::int32_t GetGadgets(std::uintptr_t vehicle, std::int32_t* slots, std::int32_t* objectIds,
+                                       std::int32_t capacity);
+        // A gadget slot's window gives its gadget, as GadgetWnd's GiveItem does (the vehicle's RemoveChild, the
+        // gadget's slot -1), to the repository's first free place (0: to none, it lies loose). Its object id; -1
+        // (logged) when the slot holds none or the repository has no room (then it is back in its slot).
+        static std::int32_t TakeGadget(std::uintptr_t vehicle, std::int32_t slot, std::uintptr_t repository);
+        // ... and the other way, as the slot's window takes one (its slot into the gadget, [vehicle] add-gadget):
+        // the gadget lying in repository (0: in none) into the empty slot. False (logged) when it is no gadget
+        // there, the slot holds one or the cabin's slot does not take it (then it is back where it lay).
+        static bool PutGadget(std::uintptr_t vehicle, std::int32_t slot, std::uintptr_t repository, std::int32_t objectId);
         // An object out of the repository it lies in, as a window gives it (take-amount): that
         // repository; 0 when it lies in none or could not be taken.
         static std::uintptr_t TakeOut(std::int32_t objectId);

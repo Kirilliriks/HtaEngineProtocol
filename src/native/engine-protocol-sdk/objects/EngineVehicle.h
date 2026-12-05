@@ -14,6 +14,7 @@
 #include "objects/EngineRepository.h"
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -295,6 +296,14 @@ public:
     // (the workshop exchange window's two trucks; a truck for sale in a town's storage too): the
     // very object. False: none there, the slot holds one or did not take it (then it stays).
     bool MoveSlotPart(const std::string& slotName, EngineVehicle& to, const std::string& toSlotName);
+    // Its cabin's gadgets: slot -> object id (the cabin's numbered gadget slots, which no part slot names).
+    std::map<std::int32_t, std::int32_t> GetGadgets() const;
+    // A gadget slot's window gives its gadget to the repository (null: to none, it lies loose): its object id; nothing
+    // when the slot holds none or the repository has no room (then it stays).
+    std::optional<std::int32_t> TakeGadget(std::int32_t slot, EngineRepository* repository);
+    // ... and the other way: the gadget lying in the repository (null: in none) into the empty slot, if the cabin's
+    // slot takes it.
+    bool PutGadget(std::int32_t slot, EngineRepository* repository, std::int32_t gadgetObjectId);
     // A gun or gadget that no window gives (one just made, e.g. by EngineObject::LoadXml of its
     // save, lying in no repository) onto this truck's empty gun or gadget slot, the very object, as
     // the slot's window takes a part. False (logged) when it cannot.

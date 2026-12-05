@@ -166,6 +166,7 @@ fields = [
     { name = "cargoRepository", key = "vehicle.cargo-repository", type = "void*" },
     { name = "groundRepository", key = "vehicle.ground-repository", type = "void*" },
     { name = "lightsState", key = "vehicle.lights-state", type = "std::int32_t*", note = "[LightsStateHeadlights / 4]: HeadlightsOn or HeadlightsOff" },
+    { name = "gadgetsHead", key = "vehicle.gadgets-head", type = "GadgetNode*", note = "its cabin's gadgets, std::map<int slot, Gadget*>: its head node" },
     { name = "towedVehicleId", key = "vehicle.towed-vehicle-id", type = "std::int32_t" },
 ]
 constants = [
@@ -196,6 +197,7 @@ functions = [
     { name = "SetGamePositionOnGround", key = "workshop.set-position-on-ground", returns = "void", parameters = "const float* position, bool second, std::int32_t third", note = "Lua obj:SetGamePositionOnGround(position) passes (position, true, 0)" },
     { name = "NotifyPlaced", key = "workshop.vehicle-placed-message", returns = "void", parameters = "std::int32_t argument", note = "(our name) sends message 0x2605 with the argument to its components; the truck deal: 0 once the truck is placed" },
     { name = "FillGround", key = "vehicle.fill-ground", returns = "void", parameters = "", note = "its ground repository filled from the chests around it" },
+    { name = "AddGadget", key = "vehicle.add-gadget", returns = "bool", parameters = "Gadget* gadget", note = "into the slot its slot field names (-1: the first free one that takes it) with the gadget's change of the vehicle; false: no such slot" },
     { name = "TakeFromGround", key = "vehicle.take-from-ground", returns = "std::uint8_t", parameters = "std::uint32_t fromChests, std::int32_t* count, void* taken", note = "the ground's items into its trunk; taken: a std::vector<int> of the object ids taken" },
 ]
 
@@ -1837,6 +1839,27 @@ fields = [
     { name = "slotName", key = "complex-physic-obj.part-node-name", type = "const char*", note = "the key, an engine string (its text first)" },
     { name = "object", key = "vehicle.part-node-object", type = "Obj*", note = "the part" },
     { name = "isNil", key = "vehicle.part-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "GadgetNode"
+source = 'truxx\Server\Objects\GadgetNode.h'
+source-guessed = true
+fields = [
+    { name = "left", key = "tree.node-left", type = "GadgetNode*", note = "the head's: the first node" },
+    { name = "parent", key = "tree.node-parent", type = "GadgetNode*", note = "the head's: the root" },
+    { name = "right", key = "tree.node-right", type = "GadgetNode*", note = "the head's: the last node" },
+    { name = "slot", key = "vehicle.gadget-node-slot", type = "std::int32_t", note = "the key: the cabin's gadget slot" },
+    { name = "object", key = "vehicle.gadget-node-object", type = "Gadget*" },
+    { name = "isNil", key = "vehicle.gadget-node-is-nil", type = "std::uint8_t", note = "nonzero: the head" },
+]
+
+[[class]]
+name = "Gadget"
+source = 'truxx\Server\Objects\Gadget.cpp'
+base = "Obj"
+fields = [
+    { name = "slot", key = "gadget.slot", type = "std::int32_t", note = "its slot of its vehicle's cabin, -1: none" },
 ]
 
 [[class]]

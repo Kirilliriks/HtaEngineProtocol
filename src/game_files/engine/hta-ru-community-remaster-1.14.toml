@@ -1062,6 +1062,28 @@ move-status        = 0x334   # int32: 0 standing (throttle reset every frame), 1
 parts              = 0x124   # pointer: head node of the parts tree (guns, cabin, ...), see [tree]
 part-node-object   = 0x18    # tree node -> part object
 part-node-is-nil   = 0x1D    # tree node -> byte, set on the head node
+# A cabin's gadgets ([gadget]): the cabin's prototype lists its gadget slots (vehicleparts.xml <GadgetDescription>
+# <Slot ResourceType=... MaxAmount=.../>), numbered, not part slots with a name; a gadget in one is the vehicle's
+# child, kept in a std::map<int slot, Gadget*> at +0x1EC: its head node at gadgets-head; a node: left +0x0, parent
+# +0x4, right +0x8, the slot +0xC, the gadget +0x10, is-nil +0x15.
+# int __thiscall Vehicle::FindGadgetSlot(Gadget*), ret 0x4: the slot the gadget goes into, by the descriptions of its
+# cabin whose resource the gadget's is a kind of: its own ([gadget] slot) when that is free and in such a
+# description's range, else (its own -1) the first free one of it; -1: no cabin, or no such slot.
+find-gadget-slot = { address = 0x005DC950, code = "83 EC 08 55 8B 6C 24 10 85 ED" }   # sub esp,8; push ebp; mov ebp,[esp+0x10]; test ebp,ebp
+gadgets-head = { value = 0x1F0, in = "vehicle.find-gadget-slot" }   # GadgetNode*: the head node of its gadgets' map
+gadget-node-slot   = 0xC     # tree node -> int32: the slot (the key)
+gadget-node-object = 0x10    # tree node -> Gadget*
+gadget-node-is-nil = 0x15    # tree node -> byte, set on the head node
+# bool __thiscall Vehicle::AddGadget(Gadget*), ret 0x4: find-gadget-slot (false: none), the slot into [gadget] slot,
+# the function table's AddChild ([objects] function-add-child: into the map, the parent set, UI message 0x103F7),
+# then the gadget's prototype applies it to the vehicle (its function table +0x1C, with 1). Callers: the gadget slot
+# window's SetObject (GadgetWnd's function table +0x194, the window's slot index written into [gadget] slot first),
+# the workshop's exchange-part (the cabin's gadgets onto the new cabin) and take-from-ground (a ground item of class
+# Gadget with a slot from find-gadget-slot: out of the ground, AddGadget, its id among the taken ones; AddGadget false:
+# back onto the ground; no slot: into the trunk as any item). Taken out (GadgetWnd's GiveItem, function table +0x160): the vehicle's RemoveChild ([objects]
+# function-remove-child: off the map, the prototype's change undone with 0, UI message 0x103F7, the parent -1), then
+# [gadget] slot -1; the window it is dropped on takes it ([repository] add-item).
+add-gadget = { address = 0x005DCAB0, code = "56 57 8B 7C 24 0C 85 FF 8B F1 74 2D" }   # push esi; push edi; mov edi,[esp+0xc]; test edi,edi; mov esi,ecx; je
 # Chassis* __thiscall Vehicle::GetChassis() - the part in the "CHASSIS" slot (get-part in
 # [complex-physic-obj]) when it is a Chassis, else null. In the game only a death takes it off
 # (Vehicle::Die, [objects] set-dead at its end); a living vehicle without one (a co-op client's
@@ -4956,9 +4978,11 @@ select-function = 0x11C
 # void __thiscall RemoveItem(int index), ret 0x4
 remove-item = { address = 0x004AC950, code = "53 56 57 8B 7C 24 10" }
 
-# The engine's strings (12 bytes: char* text, uint32 capacity, char inline[4]); the functions
-# EngineProtocol hands one to read only the text. A long text's memory is the engine's allocator's
-# ([memory] free-function frees it); a short one lies in the string itself, at inline-text.
+# A Gadget (Gadget.cpp; base Obj): a cabin's gadget, in one of its vehicle's gadget slots ([vehicle] add-gadget)
+# or lying in a repository.
+[gadget]
+slot = { value = 0xC0, in = "vehicle.add-gadget" }   # int32: its slot of its vehicle's cabin, -1: none
+
 # A Modifier (Modifier.cpp, entries of 0x38 bytes): a queued change of an object's property, made by Lua
 # obj:AddModifier(property, modification) and by the hits ([objects] damage, [hooks] vehicle-damage). An object keeps
 # them in a vector at +0xA0 that its update ([objects] object-update) hands one by one to its function table +0x88
@@ -4966,6 +4990,9 @@ remove-item = { address = 0x004AC950, code = "53 56 57 8B 7C 24 10" }
 [modifier]
 name = { value = 0x0C, in = "hooks.vehicle-process-modifier" }   # String: the property's name ("hp", "fuel", "belong", ...)
 
+# The engine's strings (12 bytes: char* text, uint32 capacity, char inline[4]); the functions
+# EngineProtocol hands one to read only the text. A long text's memory is the engine's allocator's
+# ([memory] free-function frees it); a short one lies in the string itself, at inline-text.
 [string]
 text        = 0x00   # char*: the text; the inline buffer's address for a short or empty one (a null one
                      # reads as empty: assign tests it)

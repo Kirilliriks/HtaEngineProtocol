@@ -25,6 +25,8 @@
 #include "truxx/game/CMiracle3d.h"
 #include "truxx/Server/GeomRepository.h"
 #include "truxx/Server/Objects/Vehicle.h"
+#include "truxx/Server/Objects/Gadget.h"
+#include "truxx/Server/Objects/GadgetNode.h"
 #include "engine/ObjContainerHooks.h"
 #include "engine/UserInterface.h"
 #include "engine/WorkshopService.h"
@@ -110,6 +112,14 @@ namespace
         ItemDescBuffer item;
         item.Get().Construct(objectId);
         return hta::GeomRepository::At(repository)->AddItem(&item.Get(), 0);
+    }
+
+    // the gadget in the vehicle's slot (null: none)
+    hta::Gadget* FindGadget(std::uintptr_t vehicle, std::int32_t slot)
+    {
+        hta::GadgetNode* const node = hta::FindNodeIf(hta::Vehicle::At(vehicle)->gadgetsHead, hta::MaximumParts,
+                                                      [slot](const hta::GadgetNode& node) { return node.slot == slot; });
+        return node != nullptr ? node->object : nullptr;
     }
 
     // the object out of the repository it lies in (the object stays)
@@ -920,6 +930,91 @@ namespace Engine
             Log::Write("inventory slot moves: slot '{}' of object {} did not take object {}", slotName,
                        EngineObject::At(vehicle)->GetId(), objectId);
             AddObject(repository, objectId);
+            return false;
+        }
+        return true;
+    }
+
+    std::int32_t Inventory::GetGadgets(std::uintptr_t vehicle, std::int32_t* slots, std::int32_t* objectIds,
+                                       std::int32_t capacity)
+    {
+        if (vehicle == 0 || !EngineObject::At(vehicle)->IsKindOf(EngineClasses::Vehicle) || capacity < 0 ||
+            (capacity > 0 && (slots == nullptr || objectIds == nullptr)))
+        {
+            return -1;
+        }
+        std::int32_t count = 0;
+        hta::ForEachNode(hta::Vehicle::At(vehicle)->gadgetsHead, hta::MaximumParts, [&](const hta::GadgetNode& node) {
+            if (node.object != nullptr && count < capacity)
+            {
+                slots[count] = node.slot;
+                objectIds[count] = node.object->id;
+                ++count;
+            }
+        });
+        return count;
+    }
+
+    std::int32_t Inventory::TakeGadget(std::uintptr_t vehicle, std::int32_t slot, std::uintptr_t repository)
+    {
+        hta::Gadget* const gadget =
+            vehicle != 0 && EngineObject::At(vehicle)->IsKindOf(EngineClasses::Vehicle) ? FindGadget(vehicle, slot) : nullptr;
+        if (gadget == nullptr)
+        {
+            Log::Write("inventory gadgets: no truck, or its gadget slot {} holds none", slot);
+            return -1;
+        }
+        const std::int32_t gadgetId = gadget->id;
+        hta::Vehicle::At(vehicle)->RemoveChild(gadget);
+        if (FindGadget(vehicle, slot) != nullptr)
+        {
+            Log::Write("inventory gadgets: gadget slot {} of object {} kept object {}", slot, EngineObject::At(vehicle)->GetId(),
+                       gadgetId);
+            return -1;
+        }
+        gadget->slot = -1;
+        if (repository != 0 && !AddObject(repository, gadgetId))
+        {
+            Log::Write("inventory gadgets: no room for object {}", gadgetId);
+            gadget->slot = slot;
+            hta::Vehicle::At(vehicle)->AddGadget(gadget);
+            return -1;
+        }
+        return gadgetId;
+    }
+
+    bool Inventory::PutGadget(std::uintptr_t vehicle, std::int32_t slot, std::uintptr_t repository, std::int32_t objectId)
+    {
+        EngineObject* const object = EngineObject::Find(objectId);
+        if (vehicle == 0 || slot < 0 || object == nullptr || !EngineObject::At(vehicle)->IsKindOf(EngineClasses::Vehicle) ||
+            !object->IsKindOf(EngineClasses::Gadget) ||
+            reinterpret_cast<std::uintptr_t>(hta::Obj::At(object->GetAddress())->parentRepository) != repository)
+        {
+            Log::Write("inventory gadgets: no truck, or object {} is no gadget lying there", objectId);
+            return false;
+        }
+        if (FindGadget(vehicle, slot) != nullptr)
+        {
+            Log::Write("inventory gadgets: gadget slot {} of object {} holds one already", slot,
+                       EngineObject::At(vehicle)->GetId());
+            return false;
+        }
+        if (repository != 0 && !TakeObject(repository, objectId))
+        {
+            Log::Write("inventory gadgets: object {} could not be taken", objectId);
+            return false;
+        }
+        hta::Gadget* const gadget = hta::Gadget::At(object->GetAddress());
+        gadget->slot = slot;
+        if (!hta::Vehicle::At(vehicle)->AddGadget(gadget))
+        {
+            Log::Write("inventory gadgets: the cabin of object {} has no gadget slot {} for object {}",
+                       EngineObject::At(vehicle)->GetId(), slot, objectId);
+            gadget->slot = -1;
+            if (repository != 0)
+            {
+                AddObject(repository, objectId);
+            }
             return false;
         }
         return true;
