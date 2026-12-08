@@ -1,7 +1,7 @@
 // Log.h - the module's own log, a new file for every run of the game:
-// data\extensions\<name>\logs\<name>_<date>_<time>.log for an extension,
-// data\engine-protocol\logs\engine-protocol_<date>_<time>.log for engine-protocol.dll. Each DLL has
-// its own. Old files are kept.
+// data\extensions\<name>\logs\<name>_<date>_<time>.log for an extension (its folder and name are the extension's
+// to choose: EngineExtension::GetLogPlace), data\engine-protocol\logs\engine-protocol_<date>_<time>.log for
+// engine-protocol.dll. Each DLL has its own. Old files are kept.
 //
 //     Log::Write("player {} joined from {}", playerId, address.ToString());
 //
@@ -19,10 +19,10 @@ class Log
 public:
     Log() = delete;
 
-    // Starts a new file, <directory>\logs\<baseName>_YYYY-MM-DD_HH-MM-SS.log (a second run in the
+    // Starts a new file, <logDirectory>\<baseName>_YYYY-MM-DD_HH-MM-SS.log (a second run in the
     // same second gets _2, _3, ...), so no run writes over another's; creates the folders. Its first
     // line says when the run started and the process id.
-    static void Open(const std::filesystem::path& directory, std::string_view baseName);
+    static void Open(const std::filesystem::path& logDirectory, std::string_view baseName);
     static void Close();
 
     // The open file; empty when none.

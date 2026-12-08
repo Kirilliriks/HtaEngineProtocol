@@ -20,7 +20,8 @@
 //     ENGINE_PROTOCOL_EXTENSION(MyExtension, "my-extension", "1.0.0")
 //
 // Before Start, the extension's log (Log::Write) is open, a new file every run:
-// data\extensions\<name>\logs\<name>_<date>_<time>.log. The game's Lua is bound and attached
+// data\extensions\<name>\logs\<name>_<date>_<time>.log, or the folder and name the extension class's own static
+// GetLogPlace gives (see EngineExtension::GetLogPlace). The game's Lua is bound and attached
 // (LuaScript). The files of data\extensions\<name>\override replace the game's at the same path
 // under data\ (GameDataOverrideSystem).
 // Stop() runs before the extension is unloaded; the tools are stopped after it, then the
@@ -34,6 +35,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -79,10 +81,21 @@ public:
     virtual bool Start() = 0;
     virtual void Stop() {}
 
+    // Where the extension's log goes: its folder under data\extensions\<name>\logs (empty: that folder itself) and its
+    // file's name before _<date>_<time>.log (empty: the extension's name). An extension class chooses them with a
+    // public static GetLogPlace of its own, which hides this one; it runs before the class is made, as the log opens
+    // first.
+    struct LogPlace
+    {
+        std::filesystem::path folder;
+        std::string baseName;
+    };
+    static LogPlace GetLogPlace() { return {}; }
+
     // Called by the exports ENGINE_PROTOCOL_EXTENSION writes.
     using Factory = EngineExtension* (*)();
     static std::int32_t StartInstance(const EngineProtocolApi* api, EngineProtocolExtension* self, Factory factory,
-                                      const char* version);
+                                      const char* version, const LogPlace& logPlace);
     static void StopInstance();
 
 protected:
@@ -126,7 +139,8 @@ private:
         const EngineProtocolApi* api, EngineProtocolExtension* self)                                                      \
     {                                                                                                                     \
         return EngineExtension::StartInstance(                                                                            \
-            api, self, []() -> EngineExtension* { return new ExtensionClass(); }, extensionVersion);                     \
+            api, self, []() -> EngineExtension* { return new ExtensionClass(); }, extensionVersion,                      \
+            ExtensionClass::GetLogPlace());                                                                               \
     }                                                                                                                     \
     extern "C" __declspec(dllexport) void ENGINE_PROTOCOL_CALL EngineProtocolExtensionStop()                              \
     {                                                                                                                     \

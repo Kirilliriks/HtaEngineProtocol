@@ -97,7 +97,7 @@ namespace
     {
         const std::filesystem::path gameDirectory = GetGameDirectory();
         const std::filesystem::path dataDirectory = gameDirectory / "data" / "engine-protocol";
-        Log::Open(dataDirectory, "engine-protocol");
+        Log::Open(dataDirectory / "logs", "engine-protocol");
         Log::Write("EngineProtocol {} starting (API {}.{})", Version, ENGINE_PROTOCOL_API_VERSION_MAJOR,
                    ENGINE_PROTOCOL_API_VERSION_MINOR);
 

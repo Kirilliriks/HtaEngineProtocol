@@ -32,7 +32,7 @@ std::string_view EngineProtocol::GetExtensionName()
 }
 
 std::int32_t EngineExtension::StartInstance(const EngineProtocolApi* api, EngineProtocolExtension* self,
-                                            Factory factory, const char* version)
+                                            Factory factory, const char* version, const LogPlace& logPlace)
 {
     if (api == nullptr || api->versionMajor != ENGINE_PROTOCOL_API_VERSION_MAJOR ||
         api->versionMinor < ENGINE_PROTOCOL_API_VERSION_MINOR || api->size < sizeof(EngineProtocolApi))
@@ -41,7 +41,8 @@ std::int32_t EngineExtension::StartInstance(const EngineProtocolApi* api, Engine
     }
     EngineProtocol::Bind(api, self);
     const std::string name(EngineProtocol::GetExtensionName());
-    Log::Open(EngineProtocol::GetDataDirectory(), name);
+    Log::Open(EngineProtocol::GetDataDirectory() / "logs" / logPlace.folder,
+              logPlace.baseName.empty() ? name : logPlace.baseName);
     Log::Write("{} {} starting (EngineProtocol {}, engine data '{}')", name, version, api->engineProtocolVersion,
                api->gameDataName);
     if (api->engineTypesHash != EngineTypes::layoutHash)

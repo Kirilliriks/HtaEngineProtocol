@@ -31,14 +31,13 @@ namespace
     }
 }
 
-void Log::Open(const std::filesystem::path& directory, std::string_view baseName)
+void Log::Open(const std::filesystem::path& logDirectory, std::string_view baseName)
 {
     const std::lock_guard lock(fileMutex);
     if (logFile.is_open())
     {
         return;
     }
-    const std::filesystem::path logDirectory = directory / "logs";
     std::error_code ignoredError;
     std::filesystem::create_directories(logDirectory, ignoredError);
 
