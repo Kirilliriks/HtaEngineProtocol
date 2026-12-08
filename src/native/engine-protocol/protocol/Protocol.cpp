@@ -750,6 +750,11 @@ std::optional<Protocol> Protocol::ReadFile(const std::filesystem::path& filePath
     reader.ReadNumber("game-impulse", "hand-brake-impulse", data.gameImpulse.handBrakeImpulse);
 
     reader.ReadNumber("files", "read-mode", data.files.readMode);
+    reader.ReadFunction("stackwalker", "init", data.stackwalker.init, data.signatures);
+    reader.ReadNumber("stackwalker", "log-path", data.stackwalker.logPath);
+    reader.ReadNumber("stackwalker", "dump-path", data.stackwalker.dumpPath);
+    reader.ReadNumber("stackwalker", "game-log-path", data.stackwalker.gameLogPath);
+    reader.ReadNumber("stackwalker", "path-capacity", data.stackwalker.pathCapacity);
 
 
     Sound& sound = data.sound;

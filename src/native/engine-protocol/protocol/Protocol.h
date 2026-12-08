@@ -509,6 +509,16 @@ struct Protocol
         std::uint32_t readMode = 0;  // FileSystem::OpenFile's mode for reading
     };
 
+    // The game's crash handler ([stackwalker]): the names of a crash's files, picked at start-up.
+    struct Stackwalker
+    {
+        std::uintptr_t init = 0;          // checked only: the function that picks the names
+        std::uintptr_t logPath = 0;       // global char[]: the crash's .log
+        std::uintptr_t dumpPath = 0;      // global char[]: the crash's .dmp
+        std::uintptr_t gameLogPath = 0;   // global char[]: the crash's copy of ExMachina.log
+        std::uint32_t pathCapacity = 0;   // the bytes each of the three holds
+    };
+
     struct Hooks
     {
         PatchedFunction serverInit;             // Server::Init (a level is set up)
@@ -868,6 +878,7 @@ struct Protocol
     LuaArguments luaArguments;
     GameImpulse gameImpulse;
     Files files;
+    Stackwalker stackwalker;
     PhysicObject physicObject;
     VehicleParts vehicleParts;
     DummyObject dummyObject;

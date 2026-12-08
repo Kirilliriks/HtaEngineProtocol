@@ -415,6 +415,11 @@ bool EngineGame::SetHeadless(bool headless)
     return EngineProtocol::GetApi().SetHeadless(headless ? 1 : 0) != 0;
 }
 
+bool EngineGame::SetCrashFilesSuffix(const std::string& suffix)
+{
+    return EngineProtocol::GetApi().SetCrashFilesSuffix(suffix.c_str()) != 0;
+}
+
 bool EngineGame::LoadSavedGame(const std::string& saveName)
 {
     return EngineProtocol::GetApi().LoadSavedGame(saveName.c_str()) != 0;

@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 47
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 48
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -3767,6 +3767,12 @@ typedef struct EngineProtocolApi
      * it (then it is back where it lay). Game thread. (since API 1.47) */
     int32_t(ENGINE_PROTOCOL_CALL* PutVehicleGadget)(void* vehicle, int32_t slot, void* repository,
                                                     int32_t gadgetObjectId);
+    /* The game's crash files (exceptions\<exe name><n>.log, .dmp, _game.log, named at start-up with the first number
+     * free then) of this process named <exe name><suffix><n>..., numbered on their own: two processes of one game
+     * folder (a dedicated server and the game that started it) otherwise take the same number, and the second crash's
+     * files replace the first's. Nonzero: done; zero (logged): the names are not the game's form or do not fit. Any
+     * thread, before a crash. (since API 1.48) */
+    int32_t(ENGINE_PROTOCOL_CALL* SetCrashFilesSuffix)(const char* suffix);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */

@@ -1498,6 +1498,21 @@ measure-cpu-frequency = { address = 0x0078B1C0, code = "55 56 57 FF 15 34 E1 98 
 # for seconds in the main menu (frame stall samples). What it searches is not known.
 tree-walk = { address = 0x00758540, code = "55 8B EC 83 E4 F8 83 EC 2C" }   # push ebp; mov ebp,esp; and esp,-8; sub esp,0x2c
 
+# The game's crash handler (truxx\engine\core\Stackwalker.cpp, its filter set by SetUnhandledExceptionFilter). Its
+# init runs once at start-up (before the game loads its input plugin, so before engine-protocol.dll starts) and picks
+# the names of a crash's files: <game folder>/exceptions/<exe name><n>.log, <n>.dmp and <n>_game.log, n (4 digits)
+# the first whose .log does not exist yet. It makes none of them: on a crash the filter writes the minidump to
+# dump-path (MiniDumpWriteDump), the exception and the stack to log-path, and copies ExMachina.log to game-log-path
+# (CopyFileA, over an existing file), reading the three globals then. So two processes of one game folder started
+# before either crashed have the same names, and the second crash's files replace the first's.
+[stackwalker]
+# void __fastcall (Stackwalker)::Init(?, ?): the names above, each logged ("Stackwalker: dump file name will be")
+init = { address = 0x0075C270, code = "81 EC 80 02 00 00 89 4C 24 70" }   # sub esp,0x280; mov [esp+0x70],ecx
+log-path      = { value = 0x00A02E68, in = "stackwalker.init" }   # char[0x108]: the crash's .log (the init's loop copies it there)
+dump-path     = { value = 0x00A02F70, in = "stackwalker.init" }   # char[0x108]: the crash's .dmp (the init's sprintf)
+game-log-path = { value = 0x00A03078, in = "stackwalker.init" }   # char[0x104]: the crash's copy of ExMachina.log (the init's sprintf)
+path-capacity = 0x104   # the bytes each of the three holds at least (the next global follows game-log-path)
+
 # Guns (Gun::SetFiring at hta.exe [gun] set-firing, CompoundGun at 0x006E4F00). SetFiring(true) fires
 # one shot when the gun is ready (rate of fire, ammunition); the player's fire button calls it
 # every frame while held. Lua FireFromWeaponCustom (0x007C2FC0) calls it only for guns that

@@ -211,6 +211,7 @@ set(engine_protocol_sources
     engine-protocol/engine/DialogChoices.cpp
     engine-protocol/engine/DialogChoices.h
     engine-protocol/engine/Headless.cpp
+    engine-protocol/engine/CrashFiles.cpp
     engine-protocol/engine/InfectionZoneHooks.cpp
     engine-protocol/engine/InfectionZoneHooks.h
     engine-protocol/engine/BarricadeHooks.cpp
@@ -218,6 +219,7 @@ set(engine_protocol_sources
     engine-protocol/engine/StaticAutoGunHooks.cpp
     engine-protocol/engine/StaticAutoGunHooks.h
     engine-protocol/engine/Headless.h
+    engine-protocol/engine/CrashFiles.h
     engine-protocol/engine/GameImpulseHooks.h
     engine-protocol/engine/GunHooks.cpp
     engine-protocol/engine/GunHooks.h

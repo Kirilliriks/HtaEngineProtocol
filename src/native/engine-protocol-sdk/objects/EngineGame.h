@@ -173,6 +173,10 @@ public:
     // active, its frames not shown, its input not read, the game running as with an active
     // window; off again: shown, activated, read. False when it cannot (logged by EngineProtocol).
     static bool SetHeadless(bool headless);
+    // The game's crash files of this process (exceptions\<exe name><n>.dmp, .log, _game.log) named
+    // <exe name><suffix><n>..., numbered on their own, so they never share a number with another process of the game
+    // folder (a dedicated server's with the game that started it). False when it cannot (logged by EngineProtocol).
+    static bool SetCrashFilesSuffix(const std::string& suffix);
     // Every sound of the game (music, speech, effects) at scale (0..1) of the player's options'
     // volumes; while headless kept until it is shown. False when there is no sound system yet.
     static bool SetSoundVolumeScale(float scale);

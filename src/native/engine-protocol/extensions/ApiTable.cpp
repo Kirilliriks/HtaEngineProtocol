@@ -14,6 +14,7 @@
 #include "engine/EngineHooks.h"
 #include "engine/GameFiles.h"
 #include "engine/GameImpulseHooks.h"
+#include "engine/CrashFiles.h"
 #include "engine/Headless.h"
 #include "engine/InputPlugin.h"
 #include "engine/GunHooks.h"
@@ -1582,6 +1583,17 @@ namespace
         return Engine::Headless::SetVolumeScale(scale) ? 1 : 0;
     }
 
+    std::int32_t ENGINE_PROTOCOL_CALL SetCrashFilesSuffix(const char* suffix)
+    {
+        std::string errorMessage;
+        if (suffix == nullptr || !Engine::CrashFiles::SetSuffix(suffix, errorMessage))
+        {
+            Log::Write("crash files keep their names: {}", suffix == nullptr ? "no suffix" : errorMessage);
+            return 0;
+        }
+        return 1;
+    }
+
     std::int32_t ENGINE_PROTOCOL_CALL SetHeadless(std::int32_t headless)
     {
         std::string errorMessage;
@@ -2427,6 +2439,7 @@ const EngineProtocolApi& ApiTable::Build(const Protocol& gameData, std::string_v
     api.GetVehicleGadgets = &GetVehicleGadgets;
     api.TakeVehicleGadget = &TakeVehicleGadget;
     api.PutVehicleGadget = &PutVehicleGadget;
+    api.SetCrashFilesSuffix = &SetCrashFilesSuffix;
     api.SetCinematicLineSkip = &SetCinematicLineSkip;
     api.SetCinematicEndHeld = &SetCinematicEndHeld;
     api.SetDynamicQuestLogicDisabled = &SetDynamicQuestLogicDisabled;
