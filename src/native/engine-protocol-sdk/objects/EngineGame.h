@@ -177,6 +177,10 @@ public:
     // <exe name><suffix><n>..., numbered on their own, so they never share a number with another process of the game
     // folder (a dedicated server's with the game that started it). False when it cannot (logged by EngineProtocol).
     static bool SetCrashFilesSuffix(const std::string& suffix);
+    // The world's cells on the screen, where the game spawns no infection zone's gang and no wanderer, set for these
+    // views (none: no cell) in place of the last drawn frame's: for a game whose draw does not show its players'
+    // views (a headless one draws none). False without a level's world.
+    static bool SetCellsOnScreen(std::span<const EngineProtocolCameraView> views);
     // Every sound of the game (music, speech, effects) at scale (0..1) of the player's options'
     // volumes; while headless kept until it is shown. False when there is no sound system yet.
     static bool SetSoundVolumeScale(float scale);

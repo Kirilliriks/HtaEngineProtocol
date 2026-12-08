@@ -15,6 +15,7 @@
 #include "engine/GameFiles.h"
 #include "engine/GameImpulseHooks.h"
 #include "engine/CrashFiles.h"
+#include "engine/OnScreenCells.h"
 #include "engine/Headless.h"
 #include "engine/InputPlugin.h"
 #include "engine/GunHooks.h"
@@ -1594,6 +1595,11 @@ namespace
         return 1;
     }
 
+    std::int32_t ENGINE_PROTOCOL_CALL SetCellsOnScreen(const EngineProtocolCameraView* views, std::uint32_t count)
+    {
+        return Engine::OnScreenCells::Set(views, count) ? 1 : 0;
+    }
+
     std::int32_t ENGINE_PROTOCOL_CALL SetHeadless(std::int32_t headless)
     {
         std::string errorMessage;
@@ -2440,6 +2446,7 @@ const EngineProtocolApi& ApiTable::Build(const Protocol& gameData, std::string_v
     api.TakeVehicleGadget = &TakeVehicleGadget;
     api.PutVehicleGadget = &PutVehicleGadget;
     api.SetCrashFilesSuffix = &SetCrashFilesSuffix;
+    api.SetCellsOnScreen = &SetCellsOnScreen;
     api.SetCinematicLineSkip = &SetCinematicLineSkip;
     api.SetCinematicEndHeld = &SetCinematicEndHeld;
     api.SetDynamicQuestLogicDisabled = &SetDynamicQuestLogicDisabled;

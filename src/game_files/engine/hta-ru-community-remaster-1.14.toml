@@ -5810,7 +5810,8 @@ get-team = { address = 0x0083E870, code = "8B 81 F4 00 00 00" }   # mov eax,[ecx
 spawn-team = { address = 0x00840B80, code = "83 EC 14 56 57 8B F9" }   # sub esp,0x14; push esi; push edi; mov edi,ecx
 # void __thiscall ChooseDropOutPoints(points* out) - the drop out points (the DropOut polygon's,
 # drop-out-points) farther than min-distance-to-player from the player's vehicle and ahead of it
-# (the cosine to its direction, function table +0x11C, above drop-out-cosine), nearest first, at most 2
+# (the cosine to its direction, function table +0x11C, above drop-out-cosine) and in a cell not on the screen
+# ([world-cells] on-screen), nearest first, at most 2
 choose-drop-out-points = { address = 0x00840970, code = "83 EC 40 53 56 57" }   # sub esp,0x40; push ebx; push esi; push edi
 drop-out-points = { value = 0xD4, in = "infection-zone.choose-drop-out-points" }   # (x, z) float pairs, begin; +0xD8 the end
 min-distance-to-player = { value = 0x108, in = "infection-zone.choose-drop-out-points" }   # float metres (MinDistToPlayer?)
@@ -5823,6 +5824,25 @@ drop-out-cosine = { value = 0x12C, in = "infection-zone.choose-drop-out-points" 
 # InfectionTeamPrototypeName, DropOutTimeOut (property ids 0x46 .. 0x4A); infection.xml's
 # InfectionZone prototype: 200, 500, 5
 load-properties = { address = 0x00840840, code = "83 EC 0C 68 60 2D 9B 00" }   # sub esp,0xc; push 'MinDistToPlayer'
+
+[world-cells]
+# The world's cells ([server] world): a level's ground in cells-per-row x cells-per-row square cells of 128 m (the
+# float at cell-scale-variable, 1/128, is the cells per metre: a point's cell is the whole parts of its x and z times
+# it, z its row, x its column), cell-size bytes each. A cell's byte on-screen is set while it was on the screen in the
+# last drawn frame: mark-on-screen, from the scene's draw, clears it in every cell, then sets it in each cell within
+# max-rings rings of the camera's cell that the view's frustum takes in (a ring: the whole part of the distance
+# between the two cells' row and column numbers; the frustum: a bit per cell the renderer's culling sets). The game
+# spawns nothing in a cell on the screen: [infection-zone] choose-drop-out-points takes no drop out point there, and
+# the wanderers' spawn (0x0086DD60, 0x0086E3D0) no place either. A game that draws no frame (headless) never sets it.
+# void __thiscall MarkOnScreen(three arguments), ret 0xC - on the world's +0x9100; the camera's place from the
+# application's camera (its function table +0x300), the ring count the console variable lsViewDistanceDivider
+# (default 1.0) times 8 plus 4, kept within 4 and max-rings.
+mark-on-screen = { address = 0x0063A5B0, code = "83 EC 1C 80 7C 24 20 00 55 57 8B E9" }   # sub esp,0x1c; cmp byte [esp+0x20],0; push ebp; push edi; mov ebp,ecx
+max-rings = { value = 0x20, in = "world-cells.mark-on-screen" }   # int32: 32 rings, 4096 m
+on-screen = { value = 0x9460, in = "infection-zone.choose-drop-out-points" }   # world -> byte: the first cell's; each next cell's cell-size further, row by row
+cell-size = 0x310       # bytes
+cells-per-row = 64      # also the rows
+cell-scale-variable = 0x00A045C4   # float: 1/128
 
 [team]
 # The teams (class "Team" and its kinds, e.g. "CaravanTeam"; data gamedata\gameobjects\miscellaneous.xml).

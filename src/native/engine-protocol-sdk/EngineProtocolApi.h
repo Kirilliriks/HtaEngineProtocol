@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 48
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 49
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -2278,6 +2278,16 @@ typedef void(ENGINE_PROTOCOL_CALL* EngineProtocolSettingChangedFunction)(void* c
 
 typedef struct EngineProtocolExtension EngineProtocolExtension;  /* opaque: the calling extension */
 
+/* A view of the world for SetCellsOnScreen (since API 1.49): its place, x and z in metres, its direction, the game's
+ * camera yaw (radians: it looks along -sin(yaw), cos(yaw) in x and z), and the half angle it sees to either side. */
+typedef struct EngineProtocolCameraView
+{
+    float x;
+    float z;
+    float yaw;
+    float halfAngle;
+} EngineProtocolCameraView;
+
 typedef struct EngineProtocolApi
 {
     uint32_t size;  /* sizeof(EngineProtocolApi) of the running EngineProtocol */
@@ -3773,6 +3783,12 @@ typedef struct EngineProtocolApi
      * files replace the first's. Nonzero: done; zero (logged): the names are not the game's form or do not fit. Any
      * thread, before a crash. (since API 1.48) */
     int32_t(ENGINE_PROTOCOL_CALL* SetCrashFilesSuffix)(const char* suffix);
+    /* The world's cells on the screen, where the game spawns no infection zone's gang and no wanderer: set for these
+     * views (count of them, none: no cell on the screen) in place of the last drawn frame's, until the next call or
+     * the next drawn frame. Each sees the cells within the game's view distance (its draw's rings) of its place whose
+     * square reaches within its half angle. For a game whose draw does not show its players' views: a headless one
+     * draws no frame and marks no cell. Nonzero: done; zero: no level's world. Game thread. (since API 1.49) */
+    int32_t(ENGINE_PROTOCOL_CALL* SetCellsOnScreen)(const EngineProtocolCameraView* views, uint32_t count);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */

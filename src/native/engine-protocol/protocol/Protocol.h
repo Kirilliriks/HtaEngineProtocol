@@ -519,6 +519,16 @@ struct Protocol
         std::uint32_t pathCapacity = 0;   // the bytes each of the three holds
     };
 
+    struct WorldCells
+    {
+        std::uintptr_t markOnScreen = 0;       // checked only: the draw's marking
+        std::uint32_t maxRings = 0;            // the rings around the camera's cell the draw marks at most
+        std::uint32_t onScreen = 0;            // world -> the first cell's on-screen byte
+        std::uint32_t cellSize = 0;            // bytes from one cell to the next
+        std::uint32_t cellsPerRow = 0;         // and as many rows
+        std::uintptr_t cellScaleVariable = 0;  // global float: cells per metre
+    };
+
     struct Hooks
     {
         PatchedFunction serverInit;             // Server::Init (a level is set up)
@@ -879,6 +889,7 @@ struct Protocol
     GameImpulse gameImpulse;
     Files files;
     Stackwalker stackwalker;
+    WorldCells worldCells;
     PhysicObject physicObject;
     VehicleParts vehicleParts;
     DummyObject dummyObject;

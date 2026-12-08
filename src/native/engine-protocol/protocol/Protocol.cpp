@@ -755,6 +755,12 @@ std::optional<Protocol> Protocol::ReadFile(const std::filesystem::path& filePath
     reader.ReadNumber("stackwalker", "dump-path", data.stackwalker.dumpPath);
     reader.ReadNumber("stackwalker", "game-log-path", data.stackwalker.gameLogPath);
     reader.ReadNumber("stackwalker", "path-capacity", data.stackwalker.pathCapacity);
+    reader.ReadFunction("world-cells", "mark-on-screen", data.worldCells.markOnScreen, data.signatures);
+    reader.ReadNumber("world-cells", "max-rings", data.worldCells.maxRings);
+    reader.ReadNumber("world-cells", "on-screen", data.worldCells.onScreen);
+    reader.ReadNumber("world-cells", "cell-size", data.worldCells.cellSize);
+    reader.ReadNumber("world-cells", "cells-per-row", data.worldCells.cellsPerRow);
+    reader.ReadNumber("world-cells", "cell-scale-variable", data.worldCells.cellScaleVariable);
 
 
     Sound& sound = data.sound;

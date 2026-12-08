@@ -420,6 +420,11 @@ bool EngineGame::SetCrashFilesSuffix(const std::string& suffix)
     return EngineProtocol::GetApi().SetCrashFilesSuffix(suffix.c_str()) != 0;
 }
 
+bool EngineGame::SetCellsOnScreen(std::span<const EngineProtocolCameraView> views)
+{
+    return EngineProtocol::GetApi().SetCellsOnScreen(views.data(), static_cast<std::uint32_t>(views.size())) != 0;
+}
+
 bool EngineGame::LoadSavedGame(const std::string& saveName)
 {
     return EngineProtocol::GetApi().LoadSavedGame(saveName.c_str()) != 0;
