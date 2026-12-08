@@ -153,6 +153,7 @@ namespace EngineTypes
         ItemModelWnd_CreateFromPattern,
         ItemModelWnd_SetBaseTranslation,
         ItemModelWnd_SetModel,
+        ContextModelWnd_RemoveModel,
         NpcModelWnd_RandomStart,
         MotherPanel_Close,
         MotherPanel_Show,

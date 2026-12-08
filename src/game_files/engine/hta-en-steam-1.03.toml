@@ -4796,6 +4796,80 @@ skin-part-variant-size = 0x10   # (the variants' count: their bytes >> 4)
 animated-models      = { value = 0x8AEEC, in = "model-window.item-set-model" }
 animated-models-find = { address = 0x006A8710, code = "83 EC 0C 55 8B 6C 24 14" }   # sub esp,0xc; push ebp; mov ebp,[esp+0x14]
 
+# The item view (ContextModelWnd, "truxx\game\uiWindows\CommonWindows\ContextModelWnd.cpp", made from a layout's
+# pattern by 0x00513660): the model of the item under the mouse. A VehicleWnd ([vehicle-window]) shows it for a cell of
+# a repository window (the trunk, the ground, a shop: 0x0046D580) as the mouse enters the cell and hides it as the
+# mouse leaves. Its models: object-model, a ComplexModelWnd ([complex-model-window]) that draws the object's own scene
+# graph nodes (a Vehicle, a Gun, a CompoundGun), and name-model (+0x228), an ItemModelWnd that shows a model of
+# data\models\animmodels.xml by its name (the other items); shown-model is the one attached as its child.
+# int show(ContextModelWnd* in eax, bool again in bl, int objectId), ret 0x4 - hides what it shows (hide-object and
+# remove-model; with again false only for another object), then for a Vehicle, Gun or CompoundGun show-object-model,
+# for a Cabin or Basket the model on a vehicle (its own, or one made for the view: temporary-object?), else
+# name-model; writes shown-object
+[context-model-window]
+show = { address = 0x00513B30, code = "84 DB 55 56 57 8B F8" }   # test bl,bl; push ebp; push esi; push edi; mov edi,eax
+# void hide-object(ContextModelWnd* in esi) - removes temporary-object (its function table +0x54, Remove) while it
+# exists; temporary-object and shown-object -1
+hide-object = { address = 0x005145F0, code = "8B 86 44 02 00 00 83 F8 FF" }   # mov eax,[esi+0x244]; cmp eax,-1
+# void remove-model(ContextModelWnd* in edi) - takes shown-model out of its children (function table +0x24) and
+# releases it; shown-object and +0x240 -1. A ComplexModelWnd taken out drops its nodes ([complex-model-window]
+# detach), so nothing of the object it showed is drawn or kept.
+remove-model = { address = 0x005143C0, code = "51 83 BF 20 02 00 00 00" }   # push ecx; cmp dword [edi+0x220],0
+# bool show-object-model(ContextModelWnd* in esi, Obj* object in eax) - object-model's [complex-model-window]
+# shown-object set to the object's id, rebuilt when it is inside the interface ([window] is-inside), then attached as
+# shown-model
+show-object-model = { address = 0x00513EF0, code = "F6 86 14 01 00 00 01" }   # test byte [esi+0x114],1
+shown-model      = { value = 0x220, in = "context-model-window.remove-model" }   # Wnd* (a counted reference): the model attached, null: none
+object-model     = { value = 0x22C, in = "context-model-window.show-object-model" }   # ComplexModelWnd* (a counted reference)
+shown-object     = { value = 0x23C, in = "context-model-window.hide-object" }   # int32: the object id shown, -1: none
+temporary-object = { value = 0x244, in = "context-model-window.hide-object" }   # int32: an object id it removes as it hides, -1: none
+
+# A model of objects (ComplexModelWnd, "truxx\game\uiWindows\CommonWindows\ComplexModelWnd.cpp", base SgNodeArrayWnd,
+# function table 0x009DC258): draws an object's own scene graph nodes - a Vehicle's parts and wheels, a Gun's, a
+# CompoundGun's guns' - as pointers it gathers from the object (rebuild) into [sg-node-array-window] nodes. Nothing
+# tells it when that object is deleted: drawn afterwards, it reads the deleted nodes (an access violation in
+# [sg-node-array-window] draw, at a node's IsKindOf). Its function table: +0x68 attach (rebuild), +0x74 detach (the
+# nodes dropped, [sg-node-array-window] clear-nodes), +0x108 clear (the nodes dropped, shown-object -1), +0x10C message
+# handler (0x41 with a vehicle: rebuild when it is the shown object; 0x59: the turning model's update).
+# void set-object(ComplexModelWnd* in ecx, int objectId in eax) - writes shown-object (then rebuild when inside the
+# interface?)
+[complex-model-window]
+set-object = { address = 0x0050DF70, code = "57 8B F9 89 87 A4 02 00 00" }   # push edi; mov edi,ecx; mov [edi+0x2a4],eax
+# void rebuild(ComplexModelWnd* in edi) - with shown-object an existing object: the nodes dropped and gathered again
+# (a Vehicle's 0x0050FDE0, a Gun's 0x00510220, a CompoundGun's 0x00510380), the view fitted to them (0x0050F1C0)
+rebuild = { address = 0x0050DFA0, code = "8B 87 A4 02 00 00 83 F8 FF" }   # mov eax,[edi+0x2a4]; cmp eax,-1
+shown-object = { value = 0x2A4, in = "complex-model-window.set-object" }   # int32: object id, -1: none
+
+# SgNodeArrayWnd ("truxx\engine\ui\SgNodeArrayWnd.cpp", base ImageWnd, function table 0x009A17A0): draws a list of scene
+# graph nodes. The layouts' wndTruckPicture (characteristicwnd_left.xml, characteristicwnd_right.xml,
+# workshopvehiclewnd.xml) are of this class; [vehicle-window] makes its truck-picture a ComplexModelWnd from it.
+# int __thiscall Draw(void* context), ret 0x4 - function table +0x88: each node checked with IsKindOf and drawn
+[sg-node-array-window]
+draw = { address = 0x006FEC90, code = "81 EC C8 02 00 00 53" }   # sub esp,0x2c8; push ebx
+# void __thiscall ClearNodes() - frees the node lists; the nodes themselves are not read
+clear-nodes = { address = 0x00701600, code = "83 EC 08 53 56 8B F1" }   # sub esp,8; push ebx; push esi; mov esi,ecx
+nodes     = { value = 0x23C, in = "sg-node-array-window.draw" }   # SgNode** begin
+nodes-end = { value = 0x240, in = "sg-node-array-window.draw" }   # SgNode** end
+
+# A vehicle's characteristics window (VehicleWnd, base ChildPanel, function table 0x009CE7B8): PlayerVehicleWnd
+# ("truxx\game\uiWindows\CharWindows\PlayerVehicleWnd.cpp"; uiwindows.xml's IW_WND_CHARACTERISTICS_LEFT and _RIGHT) and
+# WorkshopVehicleWnd derive from it. It shows a vehicle (truck-picture, the layout's wndTruckPicture made a
+# ComplexModelWnd) and the item under the mouse (context-model).
+# void __thiscall SetObject(int objectId), ret 0x4 - function table +0x11C: the object shown, truck-picture's
+# [complex-model-window] shown-object, rebuilt when inside the interface
+[vehicle-window]
+set-object = { address = 0x00478DC0, code = "51 53 8B D9 F6 83 14 01 00 00 01" }   # push ecx; push ebx; mov ebx,ecx; test byte [ebx+0x114],1
+# int show-context-model(VehicleWnd* in eax, int objectId, Wnd* cell), ret 0x8 - a repository cell's mouse enter: with
+# the window shown, context-owner the cell (a counted reference; the one given is released) and [context-model-window]
+# show of the object
+show-context-model = { address = 0x00479B60, code = "53 57 8B F8 BB 01 00 00 00" }   # push ebx; push edi; mov edi,eax; mov ebx,1
+# int hide-context-model(VehicleWnd* in eax, Wnd* cell), ret 0x4 - the cell's mouse leave: for context-owner's cell,
+# context-owner null, [context-model-window] hide-object and remove-model
+hide-context-model = { address = 0x00479D30, code = "57 8B F8 F6 87 14 01 00 00 01" }   # push edi; mov edi,eax; test byte [edi+0x114],1
+context-model = { value = 0x224, in = "vehicle-window.show-context-model" }   # ContextModelWnd*
+context-owner = { value = 0x234, in = "vehicle-window.hide-context-model" }   # Wnd* (a counted reference): the cell shown
+truck-picture = { value = 0x260, in = "vehicle-window.set-object" }   # ComplexModelWnd* (a counted reference)
+
 # The animated models' server ("truxx\engine\scene\servers\serverAnimatedModel.cpp"; 0x258 bytes,
 # function table 0x009AA878, construct, create; the application's +0x8AEEC, [model-window]
 # animated-models): the animated models a level can show (their definitions in

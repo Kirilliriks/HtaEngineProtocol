@@ -15,6 +15,7 @@
 #include "extensions/EventDispatcher.h"
 #include "engine/DynamicQuestHooks.h"
 #include "engine/GunHooks.h"
+#include "engine/Inventory.h"
 #include "engine/PhysicObjHooks.h"
 #include "engine/RelationshipHooks.h"
 #include "engine/StaticAutoGunHooks.h"
@@ -446,6 +447,7 @@ namespace Engine
             VehicleHooks::Forget(object);
             StaticAutoGunHooks::Forget(object);
             RelationshipHooks::Forget(object);
+            Inventory::ForgetItemViews(object);
             if (HasRemovalListeners())
             {
                 ReportRemoved(object);

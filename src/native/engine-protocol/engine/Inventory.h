@@ -52,6 +52,11 @@ namespace Engine
         // as the page gives it), after a change of the repository the window did not make. False: not now, an item
         // is being dragged (true when none shows it).
         static bool RefreshRepositoryViews(std::uintptr_t repository);
+        // Before the deletion pass deletes the object: every item view ([context-model-window]) that shows it, or an
+        // object it is part of, drops its model, as the mouse leaving the item's cell makes it do. The view's model
+        // draws the shown object's own scene graph nodes and is not told they are gone: drawn after the deletion, it
+        // reads freed nodes.
+        static void ForgetItemViews(std::uintptr_t object);
         // The player drags an item between item windows ([inventory-ui] drag-window).
         static bool IsDraggingItem();
         // The open inventory window filled again as its Show fills it (inventory-window-fill: the

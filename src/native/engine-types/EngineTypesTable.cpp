@@ -442,6 +442,7 @@ namespace EngineTypes
         {"team", "vehicles", 0x128},  // Team::vehicles
         {"team", "vehicles-end", 0x12C},  // Team::vehiclesEnd
         {"caravan-team", "waiting-for-player-to-move-out", 0x17C},  // CaravanTeam::waitingForPlayerToMoveOut
+        {"context-model-window", "shown-object", 0x23C},  // ContextModelWnd::shownObject
         {"inventory-ui", "mother-panel-page", 0x274},  // MotherPanel::selectedPage
         {"inventory-ui", "inventory-window-vehicle-id", 0x220},  // GroundWnd::vehicleId
         {"inventory-ui", "inventory-window-ground-view", 0x260},  // GroundWnd::groundView
@@ -704,6 +705,7 @@ namespace EngineTypes
     const std::uint8_t registersElectronicDigitalWnd_SetColor[] = {0, 6};
     const std::uint8_t registersItemModelWnd_SetBaseTranslation[] = {1, 0};
     const std::uint8_t registersItemModelWnd_SetModel[] = {6, 0};
+    const std::uint8_t registersContextModelWnd_RemoveModel[] = {7};
     const std::uint8_t registersNpcModelWnd_RandomStart[] = {0};
     const std::uint8_t registersMotherPanel_OpenPage[] = {1, 0};
     const std::uint8_t registersMotherPanel_ShowTown[] = {0};
@@ -868,6 +870,7 @@ namespace EngineTypes
         {"model-window", "create-from-pattern", true},  // Address::ItemModelWnd_CreateFromPattern
         {"model-window", "item-set-base-translation", true, registersItemModelWnd_SetBaseTranslation, 2, 0},  // Address::ItemModelWnd_SetBaseTranslation
         {"model-window", "item-set-model", true, registersItemModelWnd_SetModel, 2, 2},  // Address::ItemModelWnd_SetModel
+        {"context-model-window", "remove-model", true, registersContextModelWnd_RemoveModel, 1, 0},  // Address::ContextModelWnd_RemoveModel
         {"model-window", "npc-random-start", true, registersNpcModelWnd_RandomStart, 1, 0},  // Address::NpcModelWnd_RandomStart
         {"inventory-ui", "mother-panel-close", true},  // Address::MotherPanel_Close
         {"ui", "mother-panel-show", true},  // Address::MotherPanel_Show
@@ -918,5 +921,5 @@ namespace EngineTypes
     };
     const std::size_t addressCount = static_cast<std::size_t>(Address::Count);
     static_assert(sizeof(addressEntries) / sizeof(addressEntries[0]) == addressCount);
-    std::uintptr_t addresses[186] = {};
+    std::uintptr_t addresses[187] = {};
 }

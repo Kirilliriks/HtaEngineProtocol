@@ -22,6 +22,7 @@
 #include "engine/Renderer.h"
 #include "engine/RepositoryHooks.h"
 #include "engine/ServerHooks.h"
+#include "engine/ObjContainerHooks.h"
 #include "engine/VehiclePartLoss.h"
 #include "engine/Texts.h"
 #include "extensions/ApiTable.h"
@@ -151,6 +152,11 @@ namespace
         if (!Engine::VehiclePartLoss::InstallProcessModifier(errorMessage))
         {
             Log::Write("a vehicle without its CHASSIS part is NOT guarded: its health or fuel change crashes the game: {}",
+                       errorMessage);
+        }
+        if (!Engine::ObjContainerHooks::InstallRemoval(errorMessage))
+        {
+            Log::Write("an item view showing a deleted gun or part is NOT cleared: its next draw crashes the game: {}",
                        errorMessage);
         }
 #ifdef ENGINE_PROTOCOL_DEBUG

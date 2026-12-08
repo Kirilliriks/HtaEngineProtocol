@@ -5,6 +5,7 @@
 #include "truxx/Server/Objects/Workshop.h"
 #include "truxx/game/uiWindows/CharWindows/ItemDragMessage.h"
 #include "truxx/game/uiWindows/CharWindows/RepositoryWnd.h"
+#include "truxx/game/uiWindows/CommonWindows/ContextModelWnd.h"
 
 #include "stdvector.h"
 
@@ -86,6 +87,7 @@ namespace
 
     inline EngineClassName RepositoryWindow{"RepositoryWnd"};
     inline EngineClassName RepositoryItemWindow{"RepositoryItemWnd"};
+    inline EngineClassName ContextModelWindow{"ContextModelWnd"};
     inline EngineClassName WareWindow{"WareWnd"};
     inline EngineClassName Cabin{"Cabin"};
     inline EngineClassName Basket{"Basket"};
@@ -97,6 +99,7 @@ namespace
 
     constexpr std::int32_t MaximumGroundChests = 256;
     constexpr std::size_t MaximumWindows = 20000;  // a walk of the interface's windows stops there
+    constexpr std::size_t MaximumAncestors = 8;  // an object, its parent, ... (a vehicle's gun: 2, of a CompoundGun: 3)
     constexpr std::int32_t MaximumMoves = 4096;  // items taken one by one (objects)
 
     // an item record of the engine's, filled by the engine (ItemDesc has no constructor of its own here)
@@ -161,6 +164,38 @@ namespace
             }
         }
         return -1;
+    }
+
+    // Every window of the interface of that class (the shown ones and their children), collected before the caller
+    // changes any: a change may delete windows of the tree.
+    std::vector<std::uintptr_t> FindWindows(const EngineClassName& className)
+    {
+        std::vector<std::uintptr_t> found;
+        const hta::CMiracle3d* const application = hta::CMiracle3d::Instance();
+        if (application == nullptr)
+        {
+            return found;
+        }
+        std::vector<std::uintptr_t> pending;
+        const hta::Wnd& root = *hta::Wnd::At(reinterpret_cast<std::uintptr_t>(&application->rootWindow));
+        for (const hta::Wnd* child = root.firstChild; child != nullptr; child = child->nextSibling)
+        {
+            pending.push_back(child->Address());
+        }
+        for (std::size_t visited = 0; !pending.empty() && visited < MaximumWindows; ++visited)
+        {
+            const std::uintptr_t window = pending.back();
+            pending.pop_back();
+            for (const hta::Wnd* child = hta::Wnd::At(window)->firstChild; child != nullptr; child = child->nextSibling)
+            {
+                pending.push_back(child->Address());
+            }
+            if (EngineObject::At(window)->IsKindOf(className))
+            {
+                found.push_back(window);
+            }
+        }
+        return found;
     }
 }
 
@@ -465,8 +500,7 @@ namespace Engine
 
     bool Inventory::RefreshRepositoryViews(std::uintptr_t repository)
     {
-        const hta::CMiracle3d* const application = hta::CMiracle3d::Instance();
-        if (repository == 0 || application == nullptr)
+        if (repository == 0)
         {
             return true;
         }
@@ -474,35 +508,51 @@ namespace Engine
         {
             return false;  // the dragged item's window refers to a cell of them
         }
-        // every window under the root (the shown ones and their children); the views are collected first, as
-        // making a view's cells anew deletes windows of the tree
-        std::vector<std::uintptr_t> pending;
-        std::vector<hta::RepositoryWnd*> views;
-        const hta::Wnd& root = *hta::Wnd::At(reinterpret_cast<std::uintptr_t>(&application->rootWindow));
-        for (const hta::Wnd* child = root.firstChild; child != nullptr; child = child->nextSibling)
+        // as a shop page gives a view its storage; making a view's cells anew deletes windows of the tree
+        for (const std::uintptr_t window : FindWindows(RepositoryWindow))
         {
-            pending.push_back(child->Address());
-        }
-        for (std::size_t visited = 0; !pending.empty() && visited < MaximumWindows; ++visited)
-        {
-            const std::uintptr_t window = pending.back();
-            pending.pop_back();
-            for (const hta::Wnd* child = hta::Wnd::At(window)->firstChild; child != nullptr; child = child->nextSibling)
+            hta::RepositoryWnd* const view = hta::RepositoryWnd::At(window);
+            if (reinterpret_cast<std::uintptr_t>(view->repository) == repository)
             {
-                pending.push_back(child->Address());
+                view->SetRepository(hta::GeomRepository::At(repository), view->kind);
             }
-            if (EngineObject::At(window)->IsKindOf(RepositoryWindow) &&
-                reinterpret_cast<std::uintptr_t>(hta::RepositoryWnd::At(window)->repository) == repository)
-            {
-                views.push_back(hta::RepositoryWnd::At(window));
-            }
-        }
-        // as a shop page gives a view its storage
-        for (hta::RepositoryWnd* const view : views)
-        {
-            view->SetRepository(hta::GeomRepository::At(repository), view->kind);
         }
         return true;
+    }
+
+    void Inventory::ForgetItemViews(std::uintptr_t object)
+    {
+        // a view draws nodes only of a Vehicle, a Gun or a CompoundGun ([context-model-window] show), which are
+        // made of vehicle parts and wheels: no other object's deletion leaves it a freed node
+        if (object == 0 ||
+            !(EngineObject::At(object)->IsKindOf(EngineClasses::VehiclePart) ||
+              EngineObject::At(object)->IsKindOf(EngineClasses::Wheel) ||
+              EngineObject::At(object)->IsKindOf(EngineClasses::Vehicle)))
+        {
+            return;
+        }
+        // the object and the objects it is part of (a CompoundGun's gun, a vehicle's part): a view of any of
+        // them draws the object's nodes
+        std::array<std::int32_t, MaximumAncestors> ids{};
+        std::size_t idCount = 0;
+        for (std::uintptr_t current = object; current != 0 && idCount < ids.size();
+             current = ObjContainerHooks::FindObject(EngineObject::At(current)->GetParentId()))
+        {
+            ids[idCount++] = EngineObject::At(current)->GetId();
+        }
+        // Only the model is dropped, not the game's whole hide (hide-object as well): that one removes an object the
+        // view made for itself, a removal this deletion pass would have to take in while it runs. Such an object
+        // goes with the view's next show or hide.
+        for (const std::uintptr_t window : FindWindows(ContextModelWindow))
+        {
+            hta::ContextModelWnd* const view = hta::ContextModelWnd::At(window);
+            if (std::find(ids.begin(), ids.begin() + idCount, view->shownObject) != ids.begin() + idCount)
+            {
+                Log::Write("inventory: the item view of object {} dropped its model before the object's deletion",
+                           view->shownObject);
+                hta::ContextModelWnd::RemoveModel(view);
+            }
+        }
     }
 
     bool Inventory::RefreshTruckWindows(std::uintptr_t vehicle)

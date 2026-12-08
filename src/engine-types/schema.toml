@@ -1378,6 +1378,17 @@ functions = [
 ]
 
 [[class]]
+name = "ContextModelWnd"
+source = 'truxx\game\uiWindows\CommonWindows\ContextModelWnd.cpp'
+base = "Wnd"
+fields = [
+    { name = "shownObject", key = "context-model-window.shown-object", type = "std::int32_t", note = "the object id whose model it shows, -1: none" },
+]
+functions = [
+    { name = "RemoveModel", key = "context-model-window.remove-model", returns = "void", parameters = "ContextModelWnd* window", registers = ["edi"], note = "the model taken out of its children: a ComplexModelWnd drops its nodes" },
+]
+
+[[class]]
 name = "NpcModelWnd"
 source = 'truxx\game\uiWindows\NpcModelWnd.cpp'
 source-guessed = true
