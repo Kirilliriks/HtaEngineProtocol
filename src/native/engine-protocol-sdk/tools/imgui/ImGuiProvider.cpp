@@ -125,14 +125,14 @@ bool ImGuiProvider::Start(std::string& errorMessage)
                    "engine-protocol.log)");
     }
     iniFilePath = PathText(EngineProtocol::GetDataDirectory() / "imgui.ini");  // ImGui takes file names in UTF-8
-    Log::SetLineListener(&AddLogLine);
+    Log::AddLineListener(&AddLogLine);
     return true;
 }
 
 void ImGuiProvider::Stop()
 {
     EngineTool::Stop();
-    Log::SetLineListener(nullptr);
+    Log::RemoveLineListener(&AddLogLine);
     if (gameWindow != nullptr && originalWindowProcedure != nullptr &&
         GetWindowLongPtrW(gameWindow, GWLP_WNDPROC) == reinterpret_cast<LONG_PTR>(&OverlayWindowProcedure))
     {

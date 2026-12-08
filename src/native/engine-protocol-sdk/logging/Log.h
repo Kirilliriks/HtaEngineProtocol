@@ -28,10 +28,12 @@ public:
     // The open file; empty when none.
     static std::filesystem::path GetFilePath();
 
-    // Called with each line as written to the file (with its time); nullptr for none. It may
-    // be called from any thread that logs.
+    // Called with each line as written to the file (with its time), from any thread that logs. Up to
+    // MaximumLineListeners at once (the ImGui window's log, a dedicated server's console); false when that many are in.
     using LineListener = void (*)(std::string_view line);
-    static void SetLineListener(LineListener listener);
+    static constexpr std::size_t MaximumLineListeners = 4;
+    static bool AddLineListener(LineListener listener);
+    static void RemoveLineListener(LineListener listener);
 
     template <typename... Arguments>
     static void Write(std::format_string<Arguments...> format, Arguments&&... arguments)

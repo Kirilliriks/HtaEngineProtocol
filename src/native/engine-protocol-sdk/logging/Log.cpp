@@ -4,6 +4,7 @@
 
 #include <windows.h>
 
+#include <array>
 #include <atomic>
 #include <fstream>
 #include <mutex>
@@ -14,7 +15,7 @@ namespace
     std::mutex fileMutex;  // hooks may log from another thread
     std::ofstream logFile;
     std::filesystem::path logFilePath;
-    std::atomic<Log::LineListener> lineListener = nullptr;
+    std::array<std::atomic<Log::LineListener>, Log::MaximumLineListeners> lineListeners{};
 
     // Creates the file only if it does not exist yet, so two games started in the same second
     // (the test clients) never get the same one.
@@ -80,9 +81,12 @@ void Log::WriteLine(std::string_view text)
     GetLocalTime(&localTime);
     const std::string line = std::format("{:02}:{:02}:{:02}.{:03} {}", localTime.wHour, localTime.wMinute,
                                          localTime.wSecond, localTime.wMilliseconds, text);
-    if (const LineListener listener = lineListener.load(); listener != nullptr)
+    for (const std::atomic<LineListener>& slot : lineListeners)
     {
-        listener(line);
+        if (const LineListener listener = slot.load(); listener != nullptr)
+        {
+            listener(line);
+        }
     }
     const std::lock_guard lock(fileMutex);
     if (logFile.is_open())
@@ -91,9 +95,26 @@ void Log::WriteLine(std::string_view text)
     }
 }
 
-void Log::SetLineListener(LineListener listener)
+bool Log::AddLineListener(LineListener listener)
 {
-    lineListener = listener;
+    for (std::atomic<LineListener>& slot : lineListeners)
+    {
+        LineListener empty = nullptr;
+        if (slot.compare_exchange_strong(empty, listener))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void Log::RemoveLineListener(LineListener listener)
+{
+    for (std::atomic<LineListener>& slot : lineListeners)
+    {
+        LineListener present = listener;
+        slot.compare_exchange_strong(present, nullptr);
+    }
 }
 
 void Log::Close()
