@@ -170,7 +170,8 @@ last-damage-source-offset = { value = 0x60, in = "objects.damage" }
 # damage source. DamageInfo: +0x00 source object id, +0x04 another object id (checked by
 # Vehicle::Damage), +0x08 byte, +0x10 float amount, +0x14 int32 damage type, +0x18 engine string:
 # the damaged part's name.
-damage = { address = 0x0068ED50, code = "83 EC 60 56 8B F1 57" }   # sub esp,0x60; push esi; mov esi,ecx
+# damage: patched, see [hooks] object-damage
+function-damage = 0x8C   # function table: void __thiscall Damage(const DamageInfo* info) - Obj's [hooks] object-damage, a class's own override
 damage-info-source-offset = 0x00   # DamageInfo -> int32 id of what does the damage (-1: none)
 damage-info-amount-offset = 0x10   # DamageInfo -> float amount (Vehicle::Damage returns below 0x009E59C4)
 damage-info-damager-offset = 0x04  # DamageInfo -> int32 id of the object that hit (the shell, the blast, a ramming vehicle; [vehicle] damage)
@@ -1330,6 +1331,13 @@ groups-end    = 0x29C   # VehiclePart -> past the last
 group-size    = 12      # bytes per record: +0 float maximum, +4 float health, +8 the broken effect's handle
 group-maximum = 0       # record -> float (GroupsHealth in vehicleparts.xml)
 group-health  = 4       # record -> float
+# void __thiscall VehiclePart::Update(float step, void* context), ret 0x8 - function table +0x80: a part's own
+# update ([physic-obj] update first); a boss's arm runs it before its own ([hooks] boss02-arm-update)
+update = { address = 0x006D4F90, code = "83 EC 14 8B 44 24 1C" }   # sub esp,0x14; mov eax,[esp+0x1c]
+# void __thiscall GetDirection(Vector3* direction), ret 0x4 - (?) a part's: the way it faces in the world, its
+# rotation (0x00619C20) and its parent's (0x00619170) applied to the global forward axis;
+# only [hooks] boss-arm-turn calls it, on the arm
+get-direction = { address = 0x0061A350, code = "81 EC B0 00 00 00 56 57" }   # sub esp,0xb0; push esi; push edi
 # The model, as DamageGroup finds it: node = the part's +0x124; the instance by
 # node->GetInterface(0x2203, &instance) (function table +0x18, ret 0x8); the description by
 # node->GetResources() (+0x3C) then resources->Get(node's +0x174, 0x400A, &description) (+0x10,
@@ -6105,6 +6113,61 @@ static-auto-gun-think = { address = 0x00743740, code = "8B 44 24 08 83 EC 20" } 
 # byte +0x08 is 0; the source becomes the last damage source (-1 with that byte set). Patched for
 # StaticAutoGunDamageEvent.
 static-auto-gun-damage = { address = 0x007431D0, code = "F3 0F 10 05 C4 59 9E 00" }   # movss xmm0,[0.01]
+# The bosses (the game's "truxx\Server\Objects\Monsters"; r2m1: Boss02, the walking ParisBoss, and its arm
+# Boss02Arm; Boss04, the UFO, with its drones Boss04Drone and its stations Boss04Station). Each boss update takes
+# its target from [player] get-vehicle: Boss02 walks its path (its States at +0x150, [boss] boss02-state the current one,
+# its state +0x160) by its function table's SetPosition (+0x114) and stops to fight a target within 100 m; its arm
+# (Boss02Arm through BossArm::Update) turns to the target, makes one of its load prototypes by chance
+# ([objects] create-new-object), holds it and throws it; Boss04 makes its drones (up to its prototype's count);
+# a drone flies to the target and fires at it (the AI gunner's aim and fire). A station's own update is only
+# [physic-obj] update; its parts pick their models by their health. Patched for BossUpdateEvent: a listener names
+# the vehicle lent as the player's for one update ([player] vehicle-id), or keeps the object to its base update
+# ([physic-obj] update; the arm's [vehicle-part] update), with nothing of the boss's own.
+# void __thiscall (boss)::Update(float step, void* context), ret 0x8 - function table +0x80
+boss02-update = { address = 0x007366B0, code = "8B 44 24 08 81 EC 84 00 00 00" }   # mov eax,[esp+8]; sub esp,0x84
+boss02-arm-update = { address = 0x008082E0, code = "8B 44 24 08 81 EC E4 00 00 00" }   # mov eax,[esp+8]; sub esp,0xe4
+boss04-update = { address = 0x007407B0, code = "8B 44 24 08 56 8B F1" }   # mov eax,[esp+8]; push esi; mov esi,ecx
+boss04-drone-update = { address = 0x00744B70, code = "83 EC 68 53 56 8B F1" }   # sub esp,0x68; push ebx; push esi; mov esi,ecx
+# void __thiscall (object)::Damage(const DamageInfo* info), ret 0x4 - function table +0x8C. Obj's own ([objects]
+# damage: lowers the "hp" modifier by info's amount, keeps info's source as the last damage source) is every
+# boss object's but the drone's and the station's, whose own find the hit part by info's part name and call
+# [vehicle-part] damage-group with info's hit vectors. Patched for BossDamageEvent (Obj's raises it only for a
+# boss's object: the classes of the game's Monsters folder).
+object-damage = { address = 0x0068ED50, code = "83 EC 60 56 8B F1 57" }   # sub esp,0x60; push esi; mov esi,ecx; push edi
+boss04-drone-damage = { address = 0x00744700, code = "81 EC 98 00 00 00" }   # sub esp,0x98
+boss04-station-damage = { address = 0x00806370, code = "F3 0F 10 05 C4 59 9E 00" }   # movss xmm0,[0.01]
+# void __thiscall PlayAction(int action, bool force), ret 0x8 - function table +0x130 of a VehiclePart (a truck's
+# parts, a boss's platform and arm): stores the action (+0x148, +0x14C); unless force, returns when its node's
+# current action (0x007D2E20) is that one already; else sends message 0x2200 with the action to its node (+0x124),
+# whose model plays it. Boss02 plays its platform's walk and stand so, Boss02Arm / BossArm their attacks, blocks and
+# charges (the prototype's AttackActions, ActionForBlock, ActionForDie). Patched: BossActionEvent for a boss's part.
+part-play-action = { address = 0x0061C450, code = "8B 44 24 04 83 EC 10" }   # mov eax,[esp+4]; sub esp,0x10
+# void __thiscall BossMetalArmLoad::Explode() - unless removed (Obj flags bit 0x2): the prototype's ExplosionEffect
+# (prototype +0x88) made at its place (0x00617450), its BlastWavePrototype's blast wave made there (0x00809590:
+# CreateNewObject, then SetPosition +0x114), then Remove (+0x54). Its collision handler (0x00809670, registered in
+# [collisions]) runs it once thrown (+0x150 == 2), its health watch (0x00809780) when its health runs out. Patched:
+# BossExplosionEvent first.
+boss-load-explode = { address = 0x00809610, code = "83 EC 0C 56 8B F1 8B 46 40" }   # sub esp,0xc; push esi; mov esi,ecx; mov eax,[esi+0x40]
+# int __thiscall (sArgStack& arguments) - Lua vehicle:SetGamePositionOnGround(position) ("Vehicle": [lua]
+# vehicle-class-name, GetObject(0)): [vehicle] set-position-on-ground with (position, 1, 0). A level's cutscenes
+# put the player's truck so (r2m1's ParisBoss arena). Patched: ScriptObjectPlacedEvent once it stands there.
+vehicle-lua-set-position-on-ground = { address = 0x005E2A00, code = "56 57 8B F1 8B 06" }   # push esi; push edi; mov esi,ecx; mov eax,[esi]
+# void __thiscall BossArm::TurnTo(const Vector3* direction, float step), ret 0x8 - the arm (Boss02Arm, BossArm) turns
+# towards the direction, flat (its y taken as 0), by at most its prototype's TurningSpeed (+0x2CC) times step:
+# [vehicle-part] get-direction, the turn's rotation about their cross product, then the new direction set (0x0061A650)
+# and its body's node updated (0x007D2F60); nothing when the two are within ~0.03 rad. The arm's
+# update (BossArm 0x008D3120) calls it every update towards its target. Patched:
+# BossArmTurnEvent after it.
+boss-arm-turn = { address = 0x008D20A0, code = "81 EC C4 00 00 00" }   # sub esp,0xc4
+# void __thiscall Boss02::NextState() - on to the next of its prototype's States ([boss] boss02-state + 1): the
+# arm's load prototypes and the place of that state (0x007357F0); at the last one its end (0x00735400); past it
+# [objects] set-dead. Lua boss:NextState() and its own logic call it. Patched: BossProgressEvent after it.
+boss02-next-state = { address = 0x00736400, code = "56 8B F1 B8 01 00 00 00" }   # push esi; mov esi,ecx; mov eax,1
+# void __thiscall BossArm::OnLoadExploded(const Message* message), ret 0x4 - its message handler (0x008D3960,
+# function table +0x40) runs it for message 9, (?) a load it held exploded: [boss] arm-exploded-loads + 1, and at its
+# prototype's CriticalNumExplodedLoads (prototype +0x11C) back to 0 and game event 0x43 raised. Patched:
+# BossProgressEvent after it.
+boss-arm-load-exploded = { address = 0x008D3820, code = "0F 57 C0 56 57 6A 01" }   # xorps xmm0,xmm0; push esi; push edi; push 1
 # [static-auto-gun] die: void __thiscall StaticAutoGun::Die(int), ret 0x4 - the health block's
 # function object calls it; a living turret at its health minimum loses its gun (TakeOffPart, function
 # table +0x1A4, then the part's +0x54), its DOT gets the destroyed model, the effect
@@ -7022,3 +7085,11 @@ keyboard-event-key     = 0x0      # uint16: the DIK code, | the modifier bits of
 keyboard-event-shift   = 0x1000   # a modifier bit: a Shift key held (0x2000 too; the event reads either as Shift)
 keyboard-event-time    = 0x8      # double
 keyboard-event-pressed = 0x10     # int32: nonzero down, 0 up
+
+# The bosses' progress (the game's "truxx\Server\Objects\Monsters"), what the boss indicator (BossIndicatorWnd,
+# 0x00519B70) shows of Boss02: its maximum the count of its States times its arm's CriticalNumExplodedLoads, its
+# value that maximum less (boss02-state times that critical count plus arm-exploded-loads). Both are kept by the
+# boss's logic only (NextState, the arm's message 9); its health does not count.
+[boss]
+boss02-state       = { value = 0x15C, in = "hooks.boss02-next-state" }        # int32: its current state, an index into its States (+0x150 begin, +0x154 end, 0x2C each)
+arm-exploded-loads = { value = 0x2E4, in = "hooks.boss-arm-load-exploded" }   # int32 (BossArm): the loads exploded in this state

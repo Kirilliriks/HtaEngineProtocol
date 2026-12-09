@@ -7,6 +7,7 @@
 #include "engine/LocationHooks.h"
 #include "engine/DialogChoices.h"
 #include "engine/ApplicationHooks.h"
+#include "engine/BossHooks.h"
 #include "engine/BreakableObjectHooks.h"
 #include "engine/CinematicHooks.h"
 #include "engine/DrivingCamera.h"
@@ -96,7 +97,8 @@ namespace
         "StaticAutoGunDamage", "StaticAutoGunDestroyed", "GunShot", "VehicleDamaged", "VehicleWheelBroken", "GunShotResolved", "VehicleHealthLost",
         "SettlementVehicleSpawn", "VehicleGetUnstuckAsked", "TownPricesRecorded", "HudCounter", "HelpShow",
         "ItemInfoFilled", "ItemSlotHighlight", "RepositoryItemsChange", "TriggerActivation", "ScriptCinematic",
-        "ObjectParentChanged", "TownArticleChanged", "VehicleModifierDropped",
+        "ObjectParentChanged", "TownArticleChanged", "VehicleModifierDropped", "BossUpdate", "BossDamage",
+        "BossAction", "BossExplosion", "BossArmTurn", "BossProgress",
     });
     // a name for every event (a new event without one would be a null name in the log)
     static_assert(EventTypeNames.size() == EngineProtocolEvent_Count);
@@ -1600,6 +1602,51 @@ namespace
         return Engine::OnScreenCells::Set(views, count) ? 1 : 0;
     }
 
+    std::int32_t ENGINE_PROTOCOL_CALL ReplayBossDamage(void* object, const EngineProtocolBossDamage* damage)
+    {
+        return damage != nullptr && Engine::BossHooks::ReplayDamage(reinterpret_cast<std::uintptr_t>(object), *damage) ? 1 : 0;
+    }
+
+    std::int32_t ENGINE_PROTOCOL_CALL PlayBossAction(void* object, const char* partName, std::int32_t action,
+                                                     std::int32_t force)
+    {
+        return Engine::BossHooks::PlayAction(reinterpret_cast<std::uintptr_t>(object), partName, action, force != 0) ? 1 : 0;
+    }
+
+    std::int32_t ENGINE_PROTOCOL_CALL ExplodeBossLoad(void* object)
+    {
+        return Engine::BossHooks::ExplodeLoad(reinterpret_cast<std::uintptr_t>(object)) ? 1 : 0;
+    }
+
+    std::int32_t ENGINE_PROTOCOL_CALL TurnBossArm(void* object, const float* direction)
+    {
+        return Engine::BossHooks::TurnArm(reinterpret_cast<std::uintptr_t>(object), direction) ? 1 : 0;
+    }
+
+    std::int32_t ENGINE_PROTOCOL_CALL GetBossProgress(void* object, std::int32_t* state, std::int32_t* explodedLoads)
+    {
+        std::int32_t readState = 0;
+        std::int32_t readLoads = 0;
+        if (!Engine::BossHooks::GetProgress(reinterpret_cast<std::uintptr_t>(object), readState, readLoads))
+        {
+            return 0;
+        }
+        if (state != nullptr)
+        {
+            *state = readState;
+        }
+        if (explodedLoads != nullptr)
+        {
+            *explodedLoads = readLoads;
+        }
+        return 1;
+    }
+
+    std::int32_t ENGINE_PROTOCOL_CALL SetBossProgress(void* object, std::int32_t state, std::int32_t explodedLoads)
+    {
+        return Engine::BossHooks::SetProgress(reinterpret_cast<std::uintptr_t>(object), state, explodedLoads) ? 1 : 0;
+    }
+
     std::int32_t ENGINE_PROTOCOL_CALL SetHeadless(std::int32_t headless)
     {
         std::string errorMessage;
@@ -2447,6 +2494,12 @@ const EngineProtocolApi& ApiTable::Build(const Protocol& gameData, std::string_v
     api.PutVehicleGadget = &PutVehicleGadget;
     api.SetCrashFilesSuffix = &SetCrashFilesSuffix;
     api.SetCellsOnScreen = &SetCellsOnScreen;
+    api.ReplayBossDamage = &ReplayBossDamage;
+    api.PlayBossAction = &PlayBossAction;
+    api.ExplodeBossLoad = &ExplodeBossLoad;
+    api.TurnBossArm = &TurnBossArm;
+    api.GetBossProgress = &GetBossProgress;
+    api.SetBossProgress = &SetBossProgress;
     api.SetCinematicLineSkip = &SetCinematicLineSkip;
     api.SetCinematicEndHeld = &SetCinematicEndHeld;
     api.SetDynamicQuestLogicDisabled = &SetDynamicQuestLogicDisabled;

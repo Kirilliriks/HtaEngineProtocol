@@ -9,7 +9,8 @@
 // body woke, one when it fell asleep) are patched. A watched object (Watch) that is awake is read
 // after each of the level's updates (ObjectContainer calls ReportMoves): PhysicsObjectMovedEvent
 // when its transform changed, and a last one when it fell asleep. Objects at rest cost nothing.
-// A script's placement (Lua obj:SetPosition's binding, patched) raises ScriptObjectPlacedEvent.
+// A script's placement (the bindings of Lua obj:SetPosition and vehicle:SetGamePositionOnGround, patched) raises
+// ScriptObjectPlacedEvent.
 
 #pragma once
 
@@ -29,7 +30,7 @@ namespace Engine
 
         // Patches the wake and sleep calls (and the object removal, which ends a watch).
         static bool Install(std::string& errorMessage);
-        // Patches Lua obj:SetPosition (ScriptObjectPlacedEvent).
+        // Patches Lua obj:SetPosition and vehicle:SetGamePositionOnGround (ScriptObjectPlacedEvent).
         static bool InstallScriptPlacement(std::string& errorMessage);
 
         // Starts (watch) or ends watching the object with this id; false (logged) when it is no
@@ -88,8 +89,14 @@ namespace Engine
         static void __fastcall BodySlept(std::uintptr_t object, std::uintptr_t unused);
         // int __thiscall (sArgStack& arguments) - Lua obj:SetPosition(position)
         static int __fastcall LuaSetPosition(std::uintptr_t arguments, std::uintptr_t unused);
+        // int __thiscall (sArgStack& arguments) - Lua vehicle:SetGamePositionOnGround(position)
+        static int __fastcall VehicleLuaSetPositionOnGround(std::uintptr_t arguments, std::uintptr_t unused);
+        // ScriptObjectPlacedEvent for the object a binding placed: its argument 0, read as the binding read it (the
+        // engine string of its class name, className)
+        static void RaiseScriptPlacement(std::uintptr_t arguments, std::uintptr_t className);
         using LuaBindingFunction = int(__fastcall*)(std::uintptr_t arguments, std::uintptr_t unused);
         static inline LuaBindingFunction originalLuaSetPosition = nullptr;
+        static inline LuaBindingFunction originalVehicleLuaSetPositionOnGround = nullptr;
 
         struct Watched
         {

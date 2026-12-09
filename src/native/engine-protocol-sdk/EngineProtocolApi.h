@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 49
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 53
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -158,7 +158,13 @@ enum
     EngineProtocolEvent_ObjectParentChanged = 113,     /* EngineProtocolObjectParentChangedEvent (since API 1.43) */
     EngineProtocolEvent_TownArticleChanged = 114,      /* EngineProtocolTownArticleChangedEvent (since API 1.43) */
     EngineProtocolEvent_VehicleModifierDropped = 115,  /* EngineProtocolVehicleModifierDroppedEvent (since API 1.46) */
-    EngineProtocolEvent_Count = 116
+    EngineProtocolEvent_BossUpdate = 116,              /* EngineProtocolBossUpdateEvent, can block (since API 1.50) */
+    EngineProtocolEvent_BossDamage = 117,              /* EngineProtocolBossDamageEvent, can block (since API 1.50) */
+    EngineProtocolEvent_BossAction = 118,              /* EngineProtocolBossActionEvent (since API 1.51) */
+    EngineProtocolEvent_BossExplosion = 119,           /* EngineProtocolBossExplosionEvent (since API 1.51) */
+    EngineProtocolEvent_BossArmTurn = 120,             /* EngineProtocolBossArmTurnEvent (since API 1.52) */
+    EngineProtocolEvent_BossProgress = 121,            /* EngineProtocolBossProgressEvent (since API 1.53) */
+    EngineProtocolEvent_Count = 122
 };
 
 /* What a listener answers. The first Block ends the dispatch; events that cannot block ignore it. */
@@ -542,7 +548,8 @@ typedef struct EngineProtocolVehicleAiFireEvent
 } EngineProtocolVehicleAiFireEvent;
 
 /* PhysicObject (since API 1.3): a script placed a physics object (Lua obj:SetPosition - e.g. a
- * building of server.lua's CreateNewDummyObject, after its model and rotation). Raised once it
+ * building of server.lua's CreateNewDummyObject, after its model and rotation - or, since API 1.51,
+ * vehicle:SetGamePositionOnGround, a cutscene's move of the player's truck). Raised once it
  * stands at its place, before the game's next physics step: nothing has touched it yet. Game thread. */
 typedef struct EngineProtocolScriptObjectPlacedEvent
 {
@@ -823,6 +830,82 @@ typedef struct EngineProtocolVehicleModifierDroppedEvent
     void* vehicle;
     const char* modifierName;  /* the property it would change, e.g. "hp" */
 } EngineProtocolVehicleModifierDroppedEvent;
+
+/* A boss's update is about to run (since API 1.50): the update of a boss object that has a logic of its own - Boss02
+ * (r2m1's walking ParisBoss), its arm Boss02Arm (a part of it), Boss04 (r2m1's UFO) and its drones Boss04Drone. Each
+ * takes the game's player vehicle as its target. A listener may name the target: targetVehicleId, an existing vehicle,
+ * is the game's player vehicle for this one update (as Lend: nothing else changes). Blocked: the object runs only its
+ * base update (a physics object's; the arm's a part's) - it does not move, aim, fire or make anything of its own.
+ * Every update of every such object: keep the listener short. Game thread. */
+typedef struct EngineProtocolBossUpdateEvent
+{
+    int32_t objectId;
+    void* object;
+    int32_t targetVehicleId;  /* in: -1; out: the vehicle it takes as the player's for this update (-1: the game's) */
+} EngineProtocolBossUpdateEvent;
+
+/* One damage as the game hands it to an object's Damage (its damage info). */
+typedef struct EngineProtocolBossDamage
+{
+    int32_t sourceId;    /* what does the damage, -1: none */
+    int32_t damagerId;   /* what hit: the shell, the blast, a ramming vehicle; -1: none */
+    float amount;        /* before the object's own scaling */
+    int32_t type;
+    const char* partName; /* the hit part's slot name, "" for none (only during the event or the call) */
+    float hit[9];        /* the hit point and two directions, in the hit part's own space */
+    int32_t decal;
+} EngineProtocolBossDamage;
+
+/* A boss's object is about to take a damage (since API 1.50): a boss, its arm, its part, its drone, its station or a
+ * load its arm made (the classes of the game's Monsters folder). Blocked: the object takes nothing of it. Not raised
+ * for ReplayBossDamage. Game thread. */
+typedef struct EngineProtocolBossDamageEvent
+{
+    int32_t objectId;
+    void* object;
+    EngineProtocolBossDamage damage;
+} EngineProtocolBossDamageEvent;
+
+/* A boss's part plays an action of its model (since API 1.51): the walk or stand of Boss02's platform, an attack,
+ * block or charge of its arm - each part of a boss object (BossDamageEvent's classes) whose PlayAction runs. Raised
+ * before it plays; not for PlayBossAction. Game thread. */
+typedef struct EngineProtocolBossActionEvent
+{
+    int32_t objectId;      /* the boss object the part belongs to */
+    void* object;
+    const char* partName;  /* the part's slot name (only during the event) */
+    int32_t action;        /* the model's action index */
+    int32_t force;         /* nonzero: played again even when it is the one playing */
+} EngineProtocolBossActionEvent;
+
+/* A load a boss's arm made (BossMetalArmLoad) explodes (since API 1.51): thrown, it hit something, or its health ran
+ * out. Raised before its explosion effect, its blast wave and its removal; not for ExplodeBossLoad. Game thread. */
+typedef struct EngineProtocolBossExplosionEvent
+{
+    int32_t objectId;
+    void* object;
+} EngineProtocolBossExplosionEvent;
+
+/* A boss's arm (Boss02's, a BossArm part) turned towards its target (since API 1.52): raised after each of its turns,
+ * every update while its logic aims it. Not for TurnBossArm. Game thread. */
+typedef struct EngineProtocolBossArmTurnEvent
+{
+    int32_t objectId;     /* the boss object the arm belongs to */
+    void* object;
+    float direction[3];   /* the way the arm faces now, in the world (flat: its y about 0) */
+} EngineProtocolBossArmTurnEvent;
+
+/* Boss02's progress changed (since API 1.53): what the game's boss indicator shows of it - its state (an index into
+ * its prototype's States) and the loads exploded in its arm in that state. Its health does not count: only its logic
+ * changes these (its NextState, the arm's exploded load). Raised after the change. Not for SetBossProgress. Game
+ * thread. */
+typedef struct EngineProtocolBossProgressEvent
+{
+    int32_t objectId;
+    void* object;
+    int32_t state;
+    int32_t explodedLoads;
+} EngineProtocolBossProgressEvent;
 
 typedef struct EngineProtocolVehicleDamagedEvent
 {
@@ -3789,6 +3872,26 @@ typedef struct EngineProtocolApi
      * square reaches within its half angle. For a game whose draw does not show its players' views: a headless one
      * draws no frame and marks no cell. Nonzero: done; zero: no level's world. Game thread. (since API 1.49) */
     int32_t(ENGINE_PROTOCOL_CALL* SetCellsOnScreen)(const EngineProtocolCameraView* views, uint32_t count);
+    /* A boss's object (as BossDamageEvent names them) takes this damage through its own Damage, as a hit gives it -
+     * health, its parts' damage groups, a death and what the death does - without BossDamageEvent. Nonzero: done;
+     * zero: not a boss's object. Game thread. (since API 1.50) */
+    int32_t(ENGINE_PROTOCOL_CALL* ReplayBossDamage)(void* object, const EngineProtocolBossDamage* damage);
+    /* The part in slot partName of a boss object plays that action of its model, as the boss's own logic plays it,
+     * without BossActionEvent. Nonzero: done; zero: not a boss object or no such part. Game thread. (since API 1.51) */
+    int32_t(ENGINE_PROTOCOL_CALL* PlayBossAction)(void* object, const char* partName, int32_t action, int32_t force);
+    /* A boss's load (BossMetalArmLoad) explodes as its own explosion does - its explosion effect, its blast wave, its
+     * removal - without BossExplosionEvent. Nonzero: done; zero: not such a load. Game thread. (since API 1.51) */
+    int32_t(ENGINE_PROTOCOL_CALL* ExplodeBossLoad)(void* object);
+    /* The arm of a boss object (its BossArm part) turns to face direction (x, y, z; flat, as BossArmTurnEvent gives it)
+     * at once, through its own turn, without BossArmTurnEvent. Nonzero: done; zero: not a boss object or no arm.
+     * Game thread. (since API 1.52) */
+    int32_t(ENGINE_PROTOCOL_CALL* TurnBossArm)(void* object, const float* direction);
+    /* Boss02's progress (BossProgressEvent's): its state and the loads exploded in its arm. Nonzero: read; zero: not
+     * a Boss02 or no arm. Game thread. (since API 1.53) */
+    int32_t(ENGINE_PROTOCOL_CALL* GetBossProgress)(void* object, int32_t* state, int32_t* explodedLoads);
+    /* Puts Boss02's progress to these values, as another game's boss has it; nothing else of its logic runs (what a
+     * state brings is that game's). Nonzero: done; zero: not a Boss02 or no arm. Game thread. (since API 1.53) */
+    int32_t(ENGINE_PROTOCOL_CALL* SetBossProgress)(void* object, int32_t state, int32_t explodedLoads);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */

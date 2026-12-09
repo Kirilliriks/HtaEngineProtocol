@@ -559,6 +559,18 @@ struct Protocol
         PatchedFunction triggerUpdate;          // Trigger::Update
         PatchedFunction triggerActivate;        // Trigger::Activate
         PatchedFunction triggerDeactivate;      // Trigger::Deactivate
+        PatchedFunction boss02Update;           // Boss02::Update
+        PatchedFunction boss02ArmUpdate;        // Boss02Arm::Update
+        PatchedFunction boss04Update;           // Boss04::Update
+        PatchedFunction boss04DroneUpdate;      // Boss04Drone::Update
+        PatchedFunction objectDamage;           // Obj::Damage
+        PatchedFunction boss04DroneDamage;      // Boss04Drone::Damage
+        PatchedFunction boss04StationDamage;    // Boss04Station::Damage
+        PatchedFunction partPlayAction;         // VehiclePart::PlayAction
+        PatchedFunction bossLoadExplode;        // BossMetalArmLoad::Explode
+        PatchedFunction bossArmTurn;            // BossArm::TurnTo
+        PatchedFunction boss02NextState;        // Boss02::NextState
+        PatchedFunction bossArmLoadExploded;    // BossArm::OnLoadExploded
         PatchedFunction gunSetTarget;           // Gun::SetTarget
         PatchedFunction gunReload;              // Gun::Reload
         PatchedFunction pumpMessages;           // the application's window message pump (each frame)
@@ -600,6 +612,7 @@ struct Protocol
         PatchedFunction vehicleDropChest;       // Vehicle::DropChest
         PatchedFunction vehicleLuaSetCustomControl;  // Lua vehicle:SetCustomControlEnabled
         PatchedFunction luaSetPosition;              // Lua obj:SetPosition (a physics object)
+        PatchedFunction vehicleLuaSetPositionOnGround;  // Lua vehicle:SetGamePositionOnGround
         PatchedFunction vehicleSetPart;              // Vehicle::SetPart (a part on or off a slot)
         PatchedFunction vehicleSetSkin;              // Vehicle::SetSkin
         PatchedFunction vehicleUpdatePhysics;   // Vehicle::UpdatePhysicsByDistance (the physics level of detail)

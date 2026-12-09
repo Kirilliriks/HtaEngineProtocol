@@ -220,6 +220,8 @@ set(engine_protocol_sources
     engine-protocol/engine/InfectionZoneHooks.h
     engine-protocol/engine/BarricadeHooks.cpp
     engine-protocol/engine/BarricadeHooks.h
+    engine-protocol/engine/BossHooks.cpp
+    engine-protocol/engine/BossHooks.h
     engine-protocol/engine/StaticAutoGunHooks.cpp
     engine-protocol/engine/StaticAutoGunHooks.h
     engine-protocol/engine/Headless.h

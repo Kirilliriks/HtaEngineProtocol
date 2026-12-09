@@ -52,6 +52,8 @@ namespace EngineTypes
         dxGeom_IsEnabled,
         dxGeom_IsSpace,
         VehiclePart_UpdateModel,
+        VehiclePart_VehiclePartUpdate,
+        VehiclePart_GetDirection,
         Gun_CanShoot,
         Gun_TryShoot,
         Gun_GetMuzzlePoint,

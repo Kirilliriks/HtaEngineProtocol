@@ -64,6 +64,7 @@ virtuals = [
     { name = "SetBelong", key = "objects.function-set-belong", returns = "void", parameters = "std::int32_t side" },
     { name = "GetParent", key = "objects.get-parent-function", returns = "Obj*", parameters = "", note = "what holds it (a truck's: its Player or its team)" },
     { name = "Remove", key = "objects.function-remove", returns = "void", parameters = "", note = "out of the level: deleted by the next frame's pass" },
+    { name = "Damage", key = "objects.function-damage", returns = "void", parameters = "const void* damageInfo", note = "the class's own damage: health, its parts' damage groups, a death (a DamageInfo)" },
     { name = "SaveToXml", key = "objects.object-save-to-xml-function", returns = "void", parameters = "XmlFile* file, XmlNode* node", note = "the object written into node, as the game's save writes it" },
 ]
 functions = [
@@ -291,6 +292,8 @@ constants = [
 ]
 functions = [
     { name = "UpdateModel", key = "vehicle-part.update-model", returns = "void", parameters = "", note = "its model made as its model state says (DamageGroup's last step)" },
+    { name = "VehiclePartUpdate", key = "vehicle-part.update", returns = "void", parameters = "float step, std::uintptr_t context", note = "VehiclePart's own Update (not an override's): PhysicObj's, then the part's" },
+    { name = "GetDirection", key = "vehicle-part.get-direction", returns = "void", parameters = "float* direction", note = "the way it faces in the world (a Vector3 into direction); (?) a part's: only a boss arm's turn calls it" },
 ]
 
 [[class]]
@@ -2317,4 +2320,20 @@ source-guessed = true
 fields = [
     { name = "destination", key = "inventory-ui.drag-message-destination", type = "Wnd*" },
     { name = "source", key = "inventory-ui.drag-message-source", type = "Wnd*", note = "the window the item comes from" },
+]
+
+[[class]]
+name = "Boss02"
+source = 'truxx\Server\Objects\Monsters\Boss02.cpp'
+base = "ComplexPhysicObj"
+fields = [
+    { name = "state", key = "boss.boss02-state", type = "std::int32_t", note = "its current state, an index into its prototype's States; NextState steps it" },
+]
+
+[[class]]
+name = "BossArm"
+source = 'truxx\Server\Objects\Monsters\BossArm.cpp'
+base = "VehiclePart"
+fields = [
+    { name = "explodedLoads", key = "boss.arm-exploded-loads", type = "std::int32_t", note = "the loads exploded in it in this state (message 9); back to 0 at its CriticalNumExplodedLoads" },
 ]

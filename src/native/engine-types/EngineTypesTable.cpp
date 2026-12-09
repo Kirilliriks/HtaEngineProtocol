@@ -32,6 +32,7 @@ namespace EngineTypes
         {"objects", "function-set-belong", 0xC0},  // Obj::SetBelong
         {"objects", "get-parent-function", 0xC4},  // Obj::GetParent
         {"objects", "function-remove", 0x54},  // Obj::Remove
+        {"objects", "function-damage", 0x8C},  // Obj::Damage
         {"objects", "object-save-to-xml-function", 0xB4},  // Obj::SaveToXml
         {"physic-obj", "space", 0xF0},  // PhysicObj::space
         {"location", "geometry", 0x100},  // PhysicObj::geometry
@@ -685,6 +686,8 @@ namespace EngineTypes
         {"inventory-ui", "repository-window-set-repository", 0x174},  // RepositoryWnd::SetRepository
         {"inventory-ui", "drag-message-destination", 0x0},  // ItemDragMessage::destination
         {"inventory-ui", "drag-message-source", 0x4},  // ItemDragMessage::source
+        {"boss", "boss02-state", 0x15C},  // Boss02::state
+        {"boss", "arm-exploded-loads", 0x2E4},  // BossArm::explodedLoads
     };
     const std::size_t entryCount = sizeof(entries) / sizeof(entries[0]);
 
@@ -772,6 +775,8 @@ namespace EngineTypes
         {"collisions", "geom-is-enabled", true},  // Address::dxGeom_IsEnabled
         {"collisions", "geom-is-space", true},  // Address::dxGeom_IsSpace
         {"vehicle-part", "update-model", true},  // Address::VehiclePart_UpdateModel
+        {"vehicle-part", "update", true},  // Address::VehiclePart_VehiclePartUpdate
+        {"vehicle-part", "get-direction", true},  // Address::VehiclePart_GetDirection
         {"gun", "can-shoot", true},  // Address::Gun_CanShoot
         {"hooks", "gun-try-shoot", true},  // Address::Gun_TryShoot
         {"gun", "gun-muzzle-point", true},  // Address::Gun_GetMuzzlePoint
@@ -930,5 +935,5 @@ namespace EngineTypes
     };
     const std::size_t addressCount = static_cast<std::size_t>(Address::Count);
     static_assert(sizeof(addressEntries) / sizeof(addressEntries[0]) == addressCount);
-    std::uintptr_t addresses[193] = {};
+    std::uintptr_t addresses[195] = {};
 }

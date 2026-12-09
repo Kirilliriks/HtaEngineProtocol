@@ -796,6 +796,18 @@ std::optional<Protocol> Protocol::ReadFile(const std::filesystem::path& filePath
     reader.ReadPatchedFunction("hooks", "trigger-update", hooks.triggerUpdate, data.signatures);
     reader.ReadPatchedFunction("hooks", "trigger-activate", hooks.triggerActivate, data.signatures);
     reader.ReadPatchedFunction("hooks", "trigger-deactivate", hooks.triggerDeactivate, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss02-update", hooks.boss02Update, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss02-arm-update", hooks.boss02ArmUpdate, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss04-update", hooks.boss04Update, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss04-drone-update", hooks.boss04DroneUpdate, data.signatures);
+    reader.ReadPatchedFunction("hooks", "object-damage", hooks.objectDamage, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss04-drone-damage", hooks.boss04DroneDamage, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss04-station-damage", hooks.boss04StationDamage, data.signatures);
+    reader.ReadPatchedFunction("hooks", "part-play-action", hooks.partPlayAction, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss-load-explode", hooks.bossLoadExplode, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss-arm-turn", hooks.bossArmTurn, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss02-next-state", hooks.boss02NextState, data.signatures);
+    reader.ReadPatchedFunction("hooks", "boss-arm-load-exploded", hooks.bossArmLoadExploded, data.signatures);
     reader.ReadPatchedFunction("hooks", "gun-set-target", hooks.gunSetTarget, data.signatures);
     reader.ReadPatchedFunction("hooks", "gun-reload", hooks.gunReload, data.signatures);
     reader.ReadPatchedFunction("hooks", "pump-messages", hooks.pumpMessages, data.signatures);
@@ -841,6 +853,8 @@ std::optional<Protocol> Protocol::ReadFile(const std::filesystem::path& filePath
     reader.ReadPatchedFunction("hooks", "vehicle-lua-set-custom-control", hooks.vehicleLuaSetCustomControl,
                                data.signatures);
     reader.ReadPatchedFunction("hooks", "lua-set-position", hooks.luaSetPosition, data.signatures);
+    reader.ReadPatchedFunction("hooks", "vehicle-lua-set-position-on-ground", hooks.vehicleLuaSetPositionOnGround,
+                               data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-set-part", hooks.vehicleSetPart, data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-set-skin", hooks.vehicleSetSkin, data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-update-physics", hooks.vehicleUpdatePhysics, data.signatures);

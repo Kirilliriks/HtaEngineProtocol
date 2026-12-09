@@ -68,6 +68,8 @@ namespace hta
         Obj* GetParent() { return EngineTypes::Virtual<Obj*(__thiscall*)(Obj*)>(this, 0xC4)(this); }
         // function table +0x54, objects.function-remove (Obj): out of the level: deleted by the next frame's pass
         void Remove() { EngineTypes::Virtual<void(__thiscall*)(Obj*)>(this, 0x54)(this); }
+        // function table +0x8C, objects.function-damage (Obj): the class's own damage: health, its parts' damage groups, a death (a DamageInfo)
+        void Damage(const void* damageInfo) { EngineTypes::Virtual<void(__thiscall*)(Obj*, const void*)>(this, 0x8C)(this, damageInfo); }
         // function table +0xB4, objects.object-save-to-xml-function (Obj): the object written into node, as the game's save writes it
         void SaveToXml(XmlFile* file, XmlNode* node) { EngineTypes::Virtual<void(__thiscall*)(Obj*, XmlFile*, XmlNode*)>(this, 0xB4)(this, file, node); }
 

@@ -44,6 +44,10 @@ namespace hta
 
         // vehicle-part.update-model (VehiclePart), at the running build's address: its model made as its model state says (DamageGroup's last step)
         void UpdateModel() { EngineTypes::FunctionAt<void(__thiscall*)(VehiclePart*)>(EngineTypes::Address::VehiclePart_UpdateModel)(this); }
+        // vehicle-part.update (VehiclePart), at the running build's address: VehiclePart's own Update (not an override's): PhysicObj's, then the part's
+        void VehiclePartUpdate(float step, std::uintptr_t context) { EngineTypes::FunctionAt<void(__thiscall*)(VehiclePart*, float, std::uintptr_t)>(EngineTypes::Address::VehiclePart_VehiclePartUpdate)(this, step, context); }
+        // vehicle-part.get-direction (VehiclePart), at the running build's address: the way it faces in the world (a Vector3 into direction); (?) a part's: only a boss arm's turn calls it
+        void GetDirection(float* direction) { EngineTypes::FunctionAt<void(__thiscall*)(VehiclePart*, float*)>(EngineTypes::Address::VehiclePart_GetDirection)(this, direction); }
     };
 #pragma pack(pop)
 

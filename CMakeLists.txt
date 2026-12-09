@@ -19,7 +19,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(EngineProtocol
-    VERSION 1.49.0
+    VERSION 1.53.0
     DESCRIPTION "Engine events and extension loader for Ex Machina / Hard Truck Apocalypse"
     LANGUAGES CXX)
 

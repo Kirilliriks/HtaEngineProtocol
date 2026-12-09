@@ -283,26 +283,39 @@ namespace Engine
 
     bool PhysicObjHooks::InstallScriptPlacement(std::string& errorMessage)
     {
-        return originalLuaSetPosition != nullptr ||
-               CodePatcher::Install(Protocol::Get().hooks.luaSetPosition, &LuaSetPosition, originalLuaSetPosition,
-                                    errorMessage);
+        const Protocol::Hooks& hooks = Protocol::Get().hooks;
+        return (originalLuaSetPosition != nullptr ||
+                CodePatcher::Install(hooks.luaSetPosition, &LuaSetPosition, originalLuaSetPosition, errorMessage)) &&
+               (originalVehicleLuaSetPositionOnGround != nullptr ||
+                CodePatcher::Install(hooks.vehicleLuaSetPositionOnGround, &VehicleLuaSetPositionOnGround,
+                                     originalVehicleLuaSetPositionOnGround, errorMessage));
     }
 
     int __fastcall PhysicObjHooks::LuaSetPosition(std::uintptr_t arguments, std::uintptr_t unused)
     {
         const int result = originalLuaSetPosition(arguments, unused);
-        const Protocol& data = Protocol::Get();
-        if (!EventDispatcher::HasListeners(EngineProtocolEvent_ScriptObjectPlaced) ||
-            data.luaArguments.physicObjClassName == 0)
+        RaiseScriptPlacement(arguments, Protocol::Get().luaArguments.physicObjClassName);
+        return result;
+    }
+
+    int __fastcall PhysicObjHooks::VehicleLuaSetPositionOnGround(std::uintptr_t arguments, std::uintptr_t unused)
+    {
+        const int result = originalVehicleLuaSetPositionOnGround(arguments, unused);
+        RaiseScriptPlacement(arguments, Protocol::Get().luaArguments.vehicleClassName);
+        return result;
+    }
+
+    void PhysicObjHooks::RaiseScriptPlacement(std::uintptr_t arguments, std::uintptr_t className)
+    {
+        if (!EventDispatcher::HasListeners(EngineProtocolEvent_ScriptObjectPlaced) || className == 0)
         {
-            return result;
+            return;
         }
-        // the object the binding placed (its first argument), read again as it did
-        const auto object = reinterpret_cast<std::uintptr_t>(hta::sArgStack::At(arguments)->GetObj(
-            0, reinterpret_cast<const char*>(data.luaArguments.physicObjClassName)));
+        const auto object = reinterpret_cast<std::uintptr_t>(
+            hta::sArgStack::At(arguments)->GetObj(0, reinterpret_cast<const char*>(className)));
         if (object == 0 || !HasBody(object))
         {
-            return result;
+            return;
         }
         EngineProtocolScriptObjectPlacedEvent event{};
         event.objectId = EngineObject::At(object)->GetId();
@@ -312,7 +325,6 @@ namespace Engine
         event.position[1] = position.y;
         event.position[2] = position.z;
         EventDispatcher::Dispatch(EngineProtocolEvent_ScriptObjectPlaced, &event);
-        return result;
     }
 
     void PhysicObjHooks::Forget(std::uintptr_t object)

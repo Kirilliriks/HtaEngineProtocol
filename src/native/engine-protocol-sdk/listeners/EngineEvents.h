@@ -42,6 +42,8 @@
 //     DynamicQuests     DynamicQuestStatusEvent (can block, stage Before), DynamicQuestCreateEvent (can block,
 //                       stage Before), DynamicQuestFinishEvent (can block, stage Before)
 //     Gun               GunTargetEvent, GunReloadEvent, GunFiringStartedEvent, GunFireOrderEvent
+//     Boss              BossUpdateEvent (can block), BossDamageEvent (can block), BossActionEvent, BossExplosionEvent,
+//                       BossArmTurnEvent, BossProgressEvent
 //     Team              TeamDecisionStepEvent (can block)
 //     Trigger           TriggerScriptEvent (can block), TriggerScriptFinishedEvent, TriggerActivationEvent (can block)
 //     WanderersManager  WandererSpawnEvent (can block)
@@ -142,6 +144,12 @@ using VehicleDamageEvent = EngineProtocolVehicleDamageEvent;
 using VehicleDamagedEvent = EngineProtocolVehicleDamagedEvent;
 using VehicleHealthLostEvent = EngineProtocolVehicleHealthLostEvent;
 using VehicleModifierDroppedEvent = EngineProtocolVehicleModifierDroppedEvent;
+using BossUpdateEvent = EngineProtocolBossUpdateEvent;
+using BossDamageEvent = EngineProtocolBossDamageEvent;
+using BossActionEvent = EngineProtocolBossActionEvent;
+using BossExplosionEvent = EngineProtocolBossExplosionEvent;
+using BossArmTurnEvent = EngineProtocolBossArmTurnEvent;
+using BossProgressEvent = EngineProtocolBossProgressEvent;
 using VehicleWheelBrokenEvent = EngineProtocolVehicleWheelBrokenEvent;
 using KeyboardInputEvent = EngineProtocolKeyboardInputEvent;
 using VehicleDropChestEvent = EngineProtocolVehicleDropChestEvent;
@@ -266,6 +274,12 @@ ENGINE_PROTOCOL_EVENT_TYPE(VehicleDamageEvent, EngineProtocolEvent_VehicleDamage
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleDamagedEvent, EngineProtocolEvent_VehicleDamaged)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleHealthLostEvent, EngineProtocolEvent_VehicleHealthLost)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleModifierDroppedEvent, EngineProtocolEvent_VehicleModifierDropped)
+ENGINE_PROTOCOL_EVENT_TYPE(BossUpdateEvent, EngineProtocolEvent_BossUpdate)
+ENGINE_PROTOCOL_EVENT_TYPE(BossDamageEvent, EngineProtocolEvent_BossDamage)
+ENGINE_PROTOCOL_EVENT_TYPE(BossActionEvent, EngineProtocolEvent_BossAction)
+ENGINE_PROTOCOL_EVENT_TYPE(BossExplosionEvent, EngineProtocolEvent_BossExplosion)
+ENGINE_PROTOCOL_EVENT_TYPE(BossArmTurnEvent, EngineProtocolEvent_BossArmTurn)
+ENGINE_PROTOCOL_EVENT_TYPE(BossProgressEvent, EngineProtocolEvent_BossProgress)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleWheelBrokenEvent, EngineProtocolEvent_VehicleWheelBroken)
 ENGINE_PROTOCOL_EVENT_TYPE(KeyboardInputEvent, EngineProtocolEvent_KeyboardInput)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleDropChestEvent, EngineProtocolEvent_VehicleDropChest)

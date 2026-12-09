@@ -27,6 +27,7 @@
 #include "engine/Radio.h"
 #include "engine/RelationshipHooks.h"
 #include "engine/Renderer.h"
+#include "engine/BossHooks.h"
 #include "engine/Inventory.h"
 #include "engine/RepositoryHooks.h"
 #include "engine/SavedGames.h"
@@ -180,6 +181,18 @@ namespace Engine
             return TriggerHooks::Install(errorMessage);
         case EngineProtocolEvent_TriggerActivation:
             return TriggerHooks::InstallActivation(errorMessage);
+        case EngineProtocolEvent_BossUpdate:
+            return BossHooks::InstallUpdates(errorMessage);
+        case EngineProtocolEvent_BossDamage:
+            return BossHooks::InstallDamage(errorMessage);
+        case EngineProtocolEvent_BossAction:
+            return BossHooks::InstallActions(errorMessage);
+        case EngineProtocolEvent_BossExplosion:
+            return BossHooks::InstallExplosions(errorMessage);
+        case EngineProtocolEvent_BossArmTurn:
+            return BossHooks::InstallArmTurns(errorMessage);
+        case EngineProtocolEvent_BossProgress:
+            return BossHooks::InstallProgress(errorMessage);
         case EngineProtocolEvent_ScriptCinematic:
             return CinematicHooks::InstallScriptCalls(errorMessage);
         case EngineProtocolEvent_WandererSpawn:

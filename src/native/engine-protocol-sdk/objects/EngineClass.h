@@ -47,6 +47,18 @@ namespace EngineClasses
     inline EngineClassName StaticAutoGun{"StaticAutoGun"};  // a turret of the level (EngineStaticAutoGun)
     // a prefab of the level: sandbag walls and a StaticAutoGun as its children (EngineBarricade)
     inline EngineClassName Barricade{"Barricade"};
+    // the game's bosses and what belongs to them (its Monsters folder; BossUpdateEvent, BossDamageEvent)
+    inline EngineClassName Boss02{"Boss02"};  // r2m1's walking ParisBoss
+    inline EngineClassName BossArm{"BossArm"};  // a boss's arm, one of its parts (Boss02Arm): makes, holds and throws loads
+    inline EngineClassName Boss03{"Boss03"};
+    inline EngineClassName Boss03Part{"Boss03Part"};
+    inline EngineClassName Boss04{"Boss04"};  // r2m1's UFO: makes its drones
+    inline EngineClassName Boss04Part{"Boss04Part"};
+    inline EngineClassName Boss04Drone{"Boss04Drone"};
+    inline EngineClassName Boss04Station{"Boss04Station"};
+    inline EngineClassName Boss04StationPart{"Boss04StationPart"};
+    inline EngineClassName BossMetalArm{"BossMetalArm"};
+    inline EngineClassName BossMetalArmLoad{"BossMetalArmLoad"};  // a load a boss's arm made (its blast wave as it explodes)
     inline EngineClassName Chassis{"Chassis"};
     inline EngineClassName VehiclePart{"VehiclePart"};  // a vehicle's part in a slot (chassis, cabin, basket, gun)
     inline EngineClassName Gun{"Gun"};
