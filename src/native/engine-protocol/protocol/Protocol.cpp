@@ -844,6 +844,9 @@ std::optional<Protocol> Protocol::ReadFile(const std::filesystem::path& filePath
     reader.ReadPatchedFunction("hooks", "vehicle-set-part", hooks.vehicleSetPart, data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-set-skin", hooks.vehicleSetSkin, data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-update-physics", hooks.vehicleUpdatePhysics, data.signatures);
+    reader.ReadPatchedFunction("hooks", "landscape-cells-update", hooks.landscapeCellsUpdate, data.signatures);
+    reader.ReadPatchedFunction("hooks", "server-physics-step", hooks.serverPhysicsStep, data.signatures);
+    reader.ReadPatchedFunction("hooks", "physics-step-island", hooks.physicsStepIsland, data.signatures);
     reader.ReadPatchedFunction("hooks", "repository-put-into-chest", hooks.repositoryPutIntoChest, data.signatures);
     reader.ReadPatchedFunction("hooks", "object-set-parent-repository", hooks.objectSetParentRepository,
                                data.signatures);

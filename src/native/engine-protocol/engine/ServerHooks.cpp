@@ -4,6 +4,7 @@
 #include "truxx/Server/Level.h"
 #include "truxx/Server/server.h"
 
+#include "engine/ParticleSplinters.h"
 #include "engine/ScriptThreads.h"
 #include "engine/debug/AddressSpaceLog.h"
 #include "protocol/Protocol.h"
@@ -30,8 +31,26 @@ namespace Engine
     }
 
     // Runs inside the engine, while a level is being loaded (the main thread).
+    bool ServerHooks::InstallPhysicsStep(std::string& errorMessage)
+    {
+        return CodePatcher::Install(Protocol::Get().hooks.serverPhysicsStep, &PhysicsStep, originalPhysicsStep,
+                                    errorMessage);
+    }
+
+    void __fastcall ServerHooks::PhysicsStep(std::uintptr_t server, std::uintptr_t unused, float step)
+    {
+        if (levelLoading)
+        {
+            levelLoading = false;
+            ParticleSplinters::Settle();
+        }
+        originalPhysicsStep(server, unused, step);
+    }
+
     void __fastcall ServerHooks::Init(std::uintptr_t server, std::uintptr_t unused, std::uintptr_t game)
     {
+        // the load makes the level's objects, then steps the physics: its first step settles the pieces first
+        levelLoading = true;
         originalInit(server, unused, game);
         ScriptThreads::DropAll();  // their triggers were the level's before
         const std::string levelName(GetLevelName());

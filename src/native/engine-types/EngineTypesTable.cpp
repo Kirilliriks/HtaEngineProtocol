@@ -102,6 +102,7 @@ namespace EngineTypes
         {"vehicle-part", "instance-states", 0x18},  // SgAnimatedModelNode::InstanceStates
         {"collisions", "geom-handle", 0x4},  // Geom::handle
         {"gun", "geom-holder", 0x18},  // Geom::inner
+        {"physic-body", "owner", 0xC},  // dxBody::owner
         {"collisions", "geom-data", 0xC},  // dxGeom::data
         {"collisions", "geom-space", 0x28},  // dxGeom::space
         {"vehicle-part", "model-state", 0x128},  // VehiclePart::modelState
@@ -442,6 +443,8 @@ namespace EngineTypes
         {"team", "vehicles", 0x128},  // Team::vehicles
         {"team", "vehicles-end", 0x12C},  // Team::vehiclesEnd
         {"caravan-team", "waiting-for-player-to-move-out", 0x17C},  // CaravanTeam::waitingForPlayerToMoveOut
+        {"landscape-collision", "in-world", 0x17C},  // LandscapeCollision::InWorld
+        {"landscape-collision", "cell-active", 0xC},  // LandscapeCollisionCell::active
         {"context-model-window", "shown-object", 0x23C},  // ContextModelWnd::shownObject
         {"inventory-ui", "mother-panel-page", 0x274},  // MotherPanel::selectedPage
         {"inventory-ui", "inventory-window-vehicle-id", 0x220},  // GroundWnd::vehicleId
@@ -765,6 +768,7 @@ namespace EngineTypes
         {"vehicle", "physics-turn-on-distance-variable", false},  // Address::Vehicle_PhysicsTurnOnDistance
         {"vehicle", "physics-turn-off-distance-variable", false},  // Address::Vehicle_PhysicsTurnOffDistance
         {"target-info", "picked-object-id", true},  // Address::PhysicBody_GetOwner
+        {"physic-body", "disable", true},  // Address::dxBody_Disable
         {"collisions", "geom-is-enabled", true},  // Address::dxGeom_IsEnabled
         {"collisions", "geom-is-space", true},  // Address::dxGeom_IsSpace
         {"vehicle-part", "update-model", true},  // Address::VehiclePart_UpdateModel
@@ -805,6 +809,8 @@ namespace EngineTypes
         {"cinematic", "item-time", true},  // Address::Cinematic_GetItemTime
         {"cinematic", "path-time-left", true},  // Address::Cinematic_GetPathTimeLeft
         {"cinema-panel", "find", true},  // Address::CinemaPanel_Find
+        {"particle-splinter", "ground-scale-variable", false},  // Address::ParticleSplinter_GroundScale
+        {"particle-splinter", "buried-depth-variable", false},  // Address::ParticleSplinter_BuriedDepth
         {"location", "contains-object", true},  // Address::Location_ContainsObject
         {"player", "get-vehicle", true},  // Address::Player_GetVehicle
         {"player", "player-variable", false},  // Address::Player_Instance
@@ -870,6 +876,9 @@ namespace EngineTypes
         {"model-window", "create-from-pattern", true},  // Address::ItemModelWnd_CreateFromPattern
         {"model-window", "item-set-base-translation", true, registersItemModelWnd_SetBaseTranslation, 2, 0},  // Address::ItemModelWnd_SetBaseTranslation
         {"model-window", "item-set-model", true, registersItemModelWnd_SetModel, 2, 2},  // Address::ItemModelWnd_SetModel
+        {"landscape-collision", "get-cell", true},  // Address::LandscapeCollision_GetCell
+        {"landscape-collision", "ground-height", true},  // Address::LandscapeCollision_GroundHeight
+        {"landscape-collision", "cell-size-variable", false},  // Address::LandscapeCollision_CellSize
         {"context-model-window", "remove-model", true, registersContextModelWnd_RemoveModel, 1, 0},  // Address::ContextModelWnd_RemoveModel
         {"model-window", "npc-random-start", true, registersNpcModelWnd_RandomStart, 1, 0},  // Address::NpcModelWnd_RandomStart
         {"inventory-ui", "mother-panel-close", true},  // Address::MotherPanel_Close
@@ -921,5 +930,5 @@ namespace EngineTypes
     };
     const std::size_t addressCount = static_cast<std::size_t>(Address::Count);
     static_assert(sizeof(addressEntries) / sizeof(addressEntries[0]) == addressCount);
-    std::uintptr_t addresses[187] = {};
+    std::uintptr_t addresses[193] = {};
 }

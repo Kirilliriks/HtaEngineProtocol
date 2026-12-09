@@ -2546,7 +2546,7 @@ physics-process-islands = { address = 0x008FD0E0, code = "55 8B EC 83 EC 4C 53 8
 # One island's solver (ODE's dInternalStepIsland ?), called through a jump. Its constraint matrix, m x m
 # floats with 3 rows per friction contact, lies on the stack and is logged as "Huge block allocated: N"
 # when large: 348 contacts take 4359744 bytes, more than the stack of a build whose exe reserves 4 MB.
-physics-step-island = { address = 0x008FF910, code = "55 8D 6C 24 98 81 EC 54 01 00 00" }   # push ebp; lea ebp,[esp-0x68]; sub esp,0x154
+# physics-step-island: patched, see [hooks] physics-step-island
 # A shell (class Shell: a gun's bullet, rocket, ...; flies as a physics object) finds what it hits
 # only as a contact of the physics world, through these handlers (registered by
 # register-collision-handlers): Shell x Wheel, PhysicBody, StaticAutoGun, VehiclePart, GeomObject (the
@@ -5880,6 +5880,47 @@ drop-out-cosine = { value = 0x12C, in = "infection-zone.choose-drop-out-points" 
 # InfectionZone prototype: 200, 500, 5
 load-properties = { address = 0x00840BD0, code = "83 EC 0C 68 78 3E 9B 00" }   # sub esp,0xc; push 'MinDistToPlayer'
 
+[landscape-collision]
+# The landscape's collision grid ("truxx\engine\landscape\landscapeCollision.cpp"; the server's world +0x17C): square cells
+# of cell-size-variable metres over the level, each a collision cell item with its landscape geoms (+0x4, a set) and the
+# ids of the objects linked into it (+0x14, a set): a physics object links itself into the cells its geoms cover
+# (0x00757740) and marks them visited (+0xD, [physic-obj] update-grid-cells). A cell is active (cell-active) while one of
+# its objects has a body and is awake ([physic-obj] flags bit 0). The grid's update ([hooks] landscape-cells-update) walks
+# the visited cells, clears visited, sets active from their objects and, where active changed, switches the cell's
+# landscape geoms (0x0061E4F0 when it turned inactive) and its asleep objects (0x005FB0C0) over. An asleep object in no
+# active cell has its collisions off ([physic-obj] update-grid-cells: its function table +0x15C), so it touches nothing,
+# the ground included, until an awake one comes into its cell. r2m1's level file places 144 ParticleSplinter objects
+# within 7 m of the point (0, 0, 0), deep under that corner's ground: they stay so while its cells are inactive; an awake
+# body there lets the ground push them up (a ParticleSplinter more than 2 m under the ground removes itself in its update,
+# [particle-splinter] update, which did not run for pieces far from every player).
+# Cell* __thiscall GetCell(int x, int z), ret 0x8 - x, z: the cell's column and row (a position's x and z over the
+# cell size); null outside the grid
+get-cell = { address = 0x00645030, code = "8B 81 90 0C 00 00" }   # mov eax,[ecx+0xc90]
+cell-active = { value = 0xC, in = "physic-obj.update-grid-cells" }   # byte: an awake object with a body is in the cell
+cell-size-variable = 0x00A01BE4   # float: a cell's side in metres (rounded to an int where it is used: 0x00609210)
+# float __thiscall GroundHeight(int column, int row), ret 0x8 - the ground's height in metres at a point of the
+# heightmap (a position's x and z times [particle-splinter] ground-scale-variable, cut to whole numbers); outside the map the
+# float 0x009E6A7C
+ground-height = { address = 0x005C0880, code = "8B 81 90 0C 00 00 8B 90 40 EA 39 00" }   # mov eax,[ecx+0xc90]; mov edx,[eax+0x39ea40]
+in-world = { value = 0x17C, in = "particle-splinter.update" }   # the grid's place in the world ([server] world): world + this
+
+[particle-splinter]
+# ParticleSplinter ("truxx\Server\Objects\ParticleSplinter.cpp", class ParticleSplinter < DummyObject, function table
+# 0x009B6B08, 0x150 bytes, made by 0x00851A00): a piece thrown by a breaking object (the BrokenModel's members, with a dead
+# timer), or one a level's file places (r2m1: 144 within 7 m of (0, 0, 0), deep under that corner's ground, no dead timer).
+# void __thiscall Update(float step, void* context), ret 0x8 - function table +0x80: SimplePhysicObj's update (0x007F6090),
+# its settling (0x00851A80), then Remove (function table +0x54, [objects] function-remove) when its position lies more than
+# buried-depth-variable under [landscape-collision] ground-height at x, z times ground-scale-variable. The objects' update
+# did not run it for pieces far from every player (save 00000059 of r2m1 kept 13 falling far under the ground; which
+# objects it updates is not traced), so the level's buried pieces keep lying there; a load wakes them (a saved
+# game's objects come with their bodies awake) and [landscape-collision] then lets the ground push them up. EngineProtocol's
+# ParticleSplinters::Settle applies this removal to every piece before the first physics step of a level's load ([hooks]
+# server-physics-step) and puts the pieces lying still asleep (a pile of them woken at once overflows the physics
+# solver's stack).
+update = { address = 0x00851F10, code = "8B 44 24 08 83 EC 0C 56 8B F1" }   # mov eax,[esp+8]; sub esp,0xc; push esi; mov esi,ecx
+ground-scale-variable = 0x009E6B70   # float 0.03125: a position's metres to [landscape-collision] ground-height's column and row
+buried-depth-variable = 0x009E6AD0   # float 2.0: metres under the ground at which a piece removes itself
+
 [world-cells]
 # The world's cells ([server] world): a level's ground in cells-per-row x cells-per-row square cells of 128 m (the
 # float at cell-scale-variable, 1/128, is the cells per metre: a point's cell is the whole parts of its x and z times
@@ -6346,6 +6387,23 @@ wheel-break = { address = 0x005EF7F0, code = "81 EC 8C 00 00 00 56 8B F1" }   # 
 # anchor (SetVehiclePhysicsAnchor): the same rule with the distance to the nearest of the
 # player's vehicle and the anchors.
 vehicle-update-physics = { address = 0x005DE3B0, code = "83 EC 1C 57 8B F9" }   # sub esp,0x1c; push edi; mov edi,ecx
+# void __thiscall (landscape collision grid)::Update() - [landscape-collision]: every frame from [game] update after
+# [server] update, and once by a saved game's load ([hooks] load-saved-game). Patched in ENGINE_PROTOCOL_DEBUG builds
+# (LandscapeCellCheck): a cell that turns active with ParticleSplinter objects in it is logged with its awake objects.
+landscape-cells-update = { address = 0x0064DCA0, code = "55 8B EC 83 E4 F8" }   # push ebp; mov ebp,esp; and esp,-8
+# void __thiscall Server::UpdatePhysics(float step), ret 0x4 (? this unused) - the first call of [server] update: a step
+# below the float 0x009E6C58 (0.0001) does nothing; else the physics world ([0x00A13954]) steps ([collisions]
+# physics-process-islands through 0x007C5740). A level's load ([server] load) steps it 3 times with 0.01 s right after
+# the level's objects are made. Patched (ServerHooks): its first call after [hooks] server-init settles the level's
+# ParticleSplinter pieces first ([particle-splinter]).
+server-physics-step = { address = 0x00603560, code = "F3 0F 10 05 58 6C 9E 00" }   # movss xmm0,[0.0001]
+# void __fastcall StepIsland(dxWorld* world (ecx), dxBody* const* bodies (edx), int bodyCount, dxJoint* const* joints,
+# int jointCount, float step), ret 0x10 - [collisions] physics-step-island (ODE's dInternalStepIsland, step.cpp): one
+# island's solver. Its constraint matrix lies on the stack (alloca, the stack probe 0x00965210): an island of many
+# contacts asks more than the thread's stack and the probe raises a stack overflow, before any body is changed (the
+# bodies' velocities and places are written after the solve). Patched (PhysicsIslands): such an island is not
+# stepped and its bodies are disabled ([physic-body] disable).
+physics-step-island = { address = 0x008FF910, code = "55 8D 6C 24 98 81 EC 54 01 00 00" }   # push ebp; lea ebp,[esp-0x68]; sub esp,0x154
 # void __thiscall VehiclePart::DamageGroup(const GroupDamage* damage), ret 0x4 ([vehicle-part]
 # damage-group): raises VehiclePartHealthChangedEvent (Hit) after it. Not called for a vehicle
 # without its physics body (Vehicle::Damage skips it there).

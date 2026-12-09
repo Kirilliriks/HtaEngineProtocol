@@ -23,6 +23,7 @@
 #include "engine/RepositoryHooks.h"
 #include "engine/ServerHooks.h"
 #include "engine/ObjContainerHooks.h"
+#include "engine/PhysicsIslands.h"
 #include "engine/VehiclePartLoss.h"
 #include "engine/Texts.h"
 #include "extensions/ApiTable.h"
@@ -34,6 +35,7 @@
 
 #ifdef ENGINE_PROTOCOL_DEBUG
 #include "engine/debug/FrameStallSampler.h"
+#include "engine/debug/LandscapeCellCheck.h"
 #include "engine/debug/MethodCallCheck.h"
 #endif
 
@@ -159,10 +161,24 @@ namespace
             Log::Write("an item view showing a deleted gun or part is NOT cleared: its next draw crashes the game: {}",
                        errorMessage);
         }
+        if (!Engine::ServerHooks::InstallPhysicsStep(errorMessage))
+        {
+            Log::Write("a level's pieces are NOT settled at its load: a save holding a pile of them overflows the "
+                       "physics solver's stack: {}", errorMessage);
+        }
+        if (!Engine::PhysicsIslands::InstallStackGuard(errorMessage))
+        {
+            Log::Write("a pile of bodies too big for the physics solver's stack is NOT guarded: it crashes the game: {}",
+                       errorMessage);
+        }
 #ifdef ENGINE_PROTOCOL_DEBUG
         if (!Engine::MethodCallCheck::Install(errorMessage))
         {
             Log::Write("bad object method calls NOT logged: {}", errorMessage);
+        }
+        if (!Engine::LandscapeCellCheck::Install(errorMessage))
+        {
+            Log::Write("landscape cells woken around pieces NOT logged: {}", errorMessage);
         }
         if (!Engine::FrameStallSampler::Start(errorMessage))
         {

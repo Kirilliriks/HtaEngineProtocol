@@ -603,6 +603,9 @@ struct Protocol
         PatchedFunction vehicleSetPart;              // Vehicle::SetPart (a part on or off a slot)
         PatchedFunction vehicleSetSkin;              // Vehicle::SetSkin
         PatchedFunction vehicleUpdatePhysics;   // Vehicle::UpdatePhysicsByDistance (the physics level of detail)
+        PatchedFunction landscapeCellsUpdate;   // the landscape collision grid's Update (its cells' active state)
+        PatchedFunction serverPhysicsStep;      // Server::UpdatePhysics (the physics world's step of a frame)
+        PatchedFunction physicsStepIsland;      // one island's solver (ODE's dInternalStepIsland)
         PatchedFunction repositoryPutIntoChest; // (Repository)::PutIntoChest
         PatchedFunction objectSetParentRepository;  // Obj::SetParentRepository (into / out of a repository)
         PatchedFunction objectSetParent;            // Obj::SetParent (a part of another object, or of none)

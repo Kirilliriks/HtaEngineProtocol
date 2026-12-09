@@ -248,6 +248,17 @@ fields = [
 ]
 
 [[class]]
+name = "dxBody"
+source = 'truxx\engine\ode\sources\body.cpp'
+source-guessed = true
+fields = [
+    { name = "owner", key = "physic-body.owner", type = "PhysicObj*", note = "the PhysicObj it belongs to" },
+]
+functions = [
+    { name = "Disable", key = "physic-body.disable", returns = "void", parameters = "", note = "asleep: out of the steps until something awake touches it (the enabled-changed callback tells its owner)" },
+]
+
+[[class]]
 name = "dxGeom"
 source = 'truxx\engine\ode\sources\collision_kernel.cpp'
 source-guessed = true
@@ -713,6 +724,15 @@ source = 'truxx\Server\Objects\DummyObject.cpp'
 base = "SimplePhysicObj"
 fields = [
     { name = "modelName", key = "dummy-object.model-name", type = "const char*", note = "the model it shows (a string object, its char* first)" },
+]
+
+[[class]]
+name = "ParticleSplinter"
+source = 'truxx\Server\Objects\ParticleSplinter.cpp'
+base = "DummyObject"
+globals = [
+    { name = "GroundScale", key = "particle-splinter.ground-scale-variable", type = "float", note = "a position's metres to LandscapeCollision::GroundHeight's column and row" },
+    { name = "BuriedDepth", key = "particle-splinter.buried-depth-variable", type = "float", note = "metres under the ground at which a piece removes itself" },
 ]
 
 [[class]]
@@ -1375,6 +1395,28 @@ functions = [
     { name = "CreateFromPattern", key = "model-window.create-from-pattern", returns = "std::int32_t", parameters = "Wnd* pattern, std::int32_t replace", note = "0: not made (not a ModelWnd, or it has no parent)" },
     { name = "SetBaseTranslation", key = "model-window.item-set-base-translation", returns = "void", parameters = "ItemModelWnd* window, const float* where", registers = ["ecx", "eax"], note = "where the model rests" },
     { name = "SetModel", key = "model-window.item-set-model", returns = "std::int32_t", parameters = "ItemModelWnd* window, const String* modelName, std::int32_t skinIndex, std::int32_t cfg", registers = ["esi", "eax"], note = "0: no such model; an empty name clears the window" },
+]
+
+[[class]]
+name = "LandscapeCollision"
+source = 'truxx\engine\landscape\landscapeCollision.cpp'
+functions = [
+    { name = "GetCell", key = "landscape-collision.get-cell", returns = "LandscapeCollisionCell*", parameters = "std::int32_t x, std::int32_t z", note = "the cell of that column and row; null outside the grid" },
+    { name = "GroundHeight", key = "landscape-collision.ground-height", returns = "float", parameters = "std::int32_t column, std::int32_t row", note = "the ground's height in metres at that heightmap point (a position's x and z times ParticleSplinter::GroundScale)" },
+]
+constants = [
+    { name = "InWorld", key = "landscape-collision.in-world", type = "std::uint32_t", note = "the grid's offset in the world (Server::world)" },
+]
+globals = [
+    { name = "CellSize", key = "landscape-collision.cell-size-variable", type = "float", note = "a cell's side in metres" },
+]
+
+[[class]]
+name = "LandscapeCollisionCell"
+source = 'truxx\engine\landscape\LandscapeCollisionCell.cpp'
+source-guessed = true
+fields = [
+    { name = "active", key = "landscape-collision.cell-active", type = "std::uint8_t", note = "an awake object with a body is in the cell: its collisions are on" },
 ]
 
 [[class]]

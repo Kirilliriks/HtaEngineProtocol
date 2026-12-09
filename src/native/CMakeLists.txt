@@ -21,7 +21,8 @@ target_compile_definitions(engine-protocol-compiler-settings INTERFACE
     WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 
 # Debug code (inside #ifdef ENGINE_PROTOCOL_DEBUG): logs bad game object method calls
-# (MethodCallCheck) and where the game thread is during a frame of seconds (FrameStallSampler).
+# (MethodCallCheck), where the game thread is during a frame of seconds (FrameStallSampler) and the
+# landscape cells woken around pieces a level buried (LandscapeCellCheck).
 # On in Debug builds (deploy_debug.bat), or with -DENGINE_PROTOCOL_DEBUG=ON.
 option(ENGINE_PROTOCOL_DEBUG "Build engine-protocol.dll with its debug checks" OFF)
 set(engine_protocol_debug_build $<OR:$<BOOL:${ENGINE_PROTOCOL_DEBUG}>,$<CONFIG:Debug>>)
@@ -175,6 +176,8 @@ set(engine_protocol_sources
     engine-protocol/engine/CinematicHooks.h
     engine-protocol/engine/PhysicObjHooks.cpp
     engine-protocol/engine/PhysicObjHooks.h
+    engine-protocol/engine/PhysicsIslands.cpp
+    engine-protocol/engine/PhysicsIslands.h
     engine-protocol/engine/ItemInfo.cpp
     engine-protocol/engine/ItemInfo.h
     engine-protocol/engine/Radar.cpp
@@ -241,6 +244,8 @@ set(engine_protocol_sources
     engine-protocol/engine/Shots.cpp
     engine-protocol/engine/Shots.h
     engine-protocol/engine/MapVisibility.h
+    engine-protocol/engine/ParticleSplinters.cpp
+    engine-protocol/engine/ParticleSplinters.h
     engine-protocol/engine/ObjContainerHooks.cpp
     engine-protocol/engine/ObjContainerHooks.h
     engine-protocol/engine/OptionsWindow.cpp
@@ -297,6 +302,8 @@ set(engine_protocol_sources
     engine-protocol/engine/debug/CallStack.h
     engine-protocol/engine/debug/FrameStallSampler.cpp
     engine-protocol/engine/debug/FrameStallSampler.h
+    engine-protocol/engine/debug/LandscapeCellCheck.cpp
+    engine-protocol/engine/debug/LandscapeCellCheck.h
     engine-protocol/engine/debug/MethodCallCheck.cpp
     engine-protocol/engine/debug/MethodCallCheck.h
     engine-protocol/extensions/ApiTable.cpp
