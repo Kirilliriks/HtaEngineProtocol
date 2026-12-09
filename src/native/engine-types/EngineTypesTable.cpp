@@ -104,6 +104,8 @@ namespace EngineTypes
         {"collisions", "geom-handle", 0x4},  // Geom::handle
         {"gun", "geom-holder", 0x18},  // Geom::inner
         {"physic-body", "owner", 0xC},  // dxBody::owner
+        {"collisions", "contact-position", 0x2C},  // dContact::position
+        {"collisions", "contact-normal", 0x3C},  // dContact::normal
         {"collisions", "geom-data", 0xC},  // dxGeom::data
         {"collisions", "geom-space", 0x28},  // dxGeom::space
         {"vehicle-part", "model-state", 0x128},  // VehiclePart::modelState

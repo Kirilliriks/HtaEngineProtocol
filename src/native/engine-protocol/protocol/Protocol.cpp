@@ -848,6 +848,7 @@ std::optional<Protocol> Protocol::ReadFile(const std::filesystem::path& filePath
     reader.ReadPatchedFunction("hooks", "vehicle-update-aim", hooks.vehicleUpdateAim, data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-die", hooks.vehicleDie, data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-damage", hooks.vehicleDamage, data.signatures);
+    reader.ReadPatchedFunction("hooks", "collision-damage", hooks.collisionDamage, data.signatures);
     reader.ReadPatchedFunction("hooks", "wheel-break", hooks.wheelBreak, data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-process-modifier", hooks.vehicleProcessModifier, data.signatures);
     reader.ReadPatchedFunction("hooks", "vehicle-drop-chest", hooks.vehicleDropChest, data.signatures);

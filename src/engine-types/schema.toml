@@ -261,6 +261,15 @@ functions = [
 ]
 
 [[class]]
+name = "dContact"
+source = 'truxx\engine\ode\sources\contact.cpp'
+source-guessed = true
+fields = [
+    { name = "position", key = "collisions.contact-position", type = "float", count = 3, note = "the contact's point" },
+    { name = "normal", key = "collisions.contact-normal", type = "float", count = 3, note = "the contact's normal" },
+]
+
+[[class]]
 name = "dxGeom"
 source = 'truxx\engine\ode\sources\collision_kernel.cpp'
 source-guessed = true

@@ -99,7 +99,7 @@ namespace
         "SettlementVehicleSpawn", "VehicleGetUnstuckAsked", "TownPricesRecorded", "HudCounter", "HelpShow",
         "ItemInfoFilled", "ItemSlotHighlight", "RepositoryItemsChange", "TriggerActivation", "ScriptCinematic",
         "ObjectParentChanged", "TownArticleChanged", "VehicleModifierDropped", "BossUpdate", "BossDamage",
-        "BossAction", "BossExplosion", "BossArmTurn", "BossProgress", "BossArmHold",
+        "BossAction", "BossExplosion", "BossArmTurn", "BossProgress", "BossArmHold", "CollisionDamage",
     });
     // a name for every event (a new event without one would be a null name in the log)
     static_assert(EventTypeNames.size() == EngineProtocolEvent_Count);

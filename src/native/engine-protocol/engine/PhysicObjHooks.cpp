@@ -6,6 +6,7 @@
 #include "truxx/engine/script/sArgStack.h"
 #include "truxx/Server/Objects/Vehicle.h"
 #include "truxx/Server/Objects/Base/PhysicObj.h"
+#include "truxx/engine/ode/sources/contact.h"
 #include "engine/ObjContainerHooks.h"
 #include "engine/VehicleHooks.h"
 #include "extensions/EventDispatcher.h"
@@ -289,6 +290,63 @@ namespace Engine
                (originalVehicleLuaSetPositionOnGround != nullptr ||
                 CodePatcher::Install(hooks.vehicleLuaSetPositionOnGround, &VehicleLuaSetPositionOnGround,
                                      originalVehicleLuaSetPositionOnGround, errorMessage));
+    }
+
+    bool PhysicObjHooks::InstallCollisionDamage(std::string& errorMessage)
+    {
+        return originalCollisionDamage != nullptr ||
+               CodePatcher::Install(Protocol::Get().hooks.collisionDamage, &CollisionDamage, originalCollisionDamage,
+                                    errorMessage);
+    }
+
+    // The damage reads each body's velocity at the contact's point (the body's linear and angular velocity): a
+    // velocity a listener sets is the body's for that read alone, then its own again for the physics' contact.
+    void __fastcall PhysicObjHooks::CollisionDamage(std::uintptr_t object, std::uintptr_t other, std::uintptr_t contact,
+                                                    float* speed, std::uintptr_t damageInfo, const float* point)
+    {
+        if (!EventDispatcher::HasListeners(EngineProtocolEvent_CollisionDamage) || object == 0 || !HasBody(object) ||
+            (other != 0 && !HasBody(other)))
+        {
+            originalCollisionDamage(object, other, contact, speed, damageInfo, point);
+            return;
+        }
+        const hta::dContact& touch = *hta::dContact::At(contact);
+        EngineProtocolCollisionDamageEvent event{};
+        event.objectId = EngineObject::At(object)->GetId();
+        event.object = reinterpret_cast<void*>(object);
+        event.otherObjectId = other != 0 ? EngineObject::At(other)->GetId() : -1;
+        event.other = reinterpret_cast<void*>(other);
+        std::copy_n(touch.position, 3, event.point);
+        std::copy_n(touch.normal, 3, event.normal);
+        alignas(16) float own[4]{};
+        alignas(16) float others[4]{};
+        hta::PhysicObj::At(object)->GetLinearVelocity(own);
+        std::copy_n(own, 3, event.linearVelocity);
+        if (other != 0)
+        {
+            hta::PhysicObj::At(other)->GetLinearVelocity(others);
+            std::copy_n(others, 3, event.otherLinearVelocity);
+        }
+        EventDispatcher::Dispatch(EngineProtocolEvent_CollisionDamage, &event);
+        const bool setOwn = event.setVelocity != 0;
+        const bool setOther = other != 0 && event.setOtherVelocity != 0;
+        if (setOwn)
+        {
+            hta::PhysicObj::At(object)->SetLinearVelocityBase(event.linearVelocity);
+        }
+        if (setOther)
+        {
+            hta::PhysicObj::At(other)->SetLinearVelocityBase(event.otherLinearVelocity);
+        }
+        originalCollisionDamage(object, other, contact, speed, damageInfo, point);
+        if (setOwn)
+        {
+            hta::PhysicObj::At(object)->SetLinearVelocityBase(own);
+        }
+        if (setOther)
+        {
+            hta::PhysicObj::At(other)->SetLinearVelocityBase(others);
+        }
     }
 
     int __fastcall PhysicObjHooks::LuaSetPosition(std::uintptr_t arguments, std::uintptr_t unused)

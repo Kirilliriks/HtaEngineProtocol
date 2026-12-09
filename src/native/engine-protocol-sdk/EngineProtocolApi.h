@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 55
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 56
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -165,7 +165,8 @@ enum
     EngineProtocolEvent_BossArmTurn = 120,             /* EngineProtocolBossArmTurnEvent (since API 1.52) */
     EngineProtocolEvent_BossProgress = 121,            /* EngineProtocolBossProgressEvent (since API 1.53) */
     EngineProtocolEvent_BossArmHold = 122,             /* EngineProtocolBossArmHoldEvent (since API 1.55) */
-    EngineProtocolEvent_Count = 123
+    EngineProtocolEvent_CollisionDamage = 123,         /* EngineProtocolCollisionDamageEvent (since API 1.56) */
+    EngineProtocolEvent_Count = 124
 };
 
 /* What a listener answers. The first Block ends the dispatch; events that cannot block ignore it. */
@@ -917,6 +918,26 @@ typedef struct EngineProtocolBossArmHoldEvent
     void* object;
     int32_t loadId;
 } EngineProtocolBossArmHoldEvent;
+
+/* A contact's collision damage is about to be worked out (since API 1.56): two vehicles touching, or a physics object
+ * and something that is none (a building, the ground: otherObjectId -1). The game takes the damage from the speed of
+ * the two bodies at point along the contact's normal (above a threshold, squared, times their masses) and gives it to
+ * the vehicles afterwards (VehicleDamageEvent, damage type 1). A listener may set an object's linear velocity for this
+ * work alone (setVelocity / setOtherVelocity nonzero): its body has it while the damage is worked out, then its own
+ * again, so the physics' contact keeps the real one. Game thread, inside the physics' collision pass. */
+typedef struct EngineProtocolCollisionDamageEvent
+{
+    int32_t objectId;
+    void* object;
+    int32_t otherObjectId;        /* -1: none */
+    void* other;
+    float point[3];               /* the contact's point */
+    float normal[3];              /* the contact's normal, as the physics gives it */
+    float linearVelocity[3];      /* in/out: the object's */
+    float otherLinearVelocity[3]; /* in/out: the other's (0 without one) */
+    int32_t setVelocity;          /* in/out, 0 */
+    int32_t setOtherVelocity;     /* in/out, 0 */
+} EngineProtocolCollisionDamageEvent;
 
 typedef struct EngineProtocolVehicleDamagedEvent
 {

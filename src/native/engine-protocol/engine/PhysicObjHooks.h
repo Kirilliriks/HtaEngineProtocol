@@ -32,6 +32,8 @@ namespace Engine
         static bool Install(std::string& errorMessage);
         // Patches Lua obj:SetPosition and vehicle:SetGamePositionOnGround (ScriptObjectPlacedEvent).
         static bool InstallScriptPlacement(std::string& errorMessage);
+        // CollisionDamageEvent: a contact's damage worked out from the two bodies' speed
+        static bool InstallCollisionDamage(std::string& errorMessage);
 
         // Starts (watch) or ends watching the object with this id; false (logged) when it is no
         // physics object or the physics could not be patched. Game thread.
@@ -96,6 +98,12 @@ namespace Engine
         static void RaiseScriptPlacement(std::uintptr_t arguments, std::uintptr_t className);
         using LuaBindingFunction = int(__fastcall*)(std::uintptr_t arguments, std::uintptr_t unused);
         static inline LuaBindingFunction originalLuaSetPosition = nullptr;
+        // void __fastcall CollisionDamage(a, b (0: none), contact, speed out, damage info, point), ret 0x10
+        using CollisionDamageFunction = void(__fastcall*)(std::uintptr_t object, std::uintptr_t other, std::uintptr_t contact,
+                                                          float* speed, std::uintptr_t damageInfo, const float* point);
+        static inline CollisionDamageFunction originalCollisionDamage = nullptr;
+        static void __fastcall CollisionDamage(std::uintptr_t object, std::uintptr_t other, std::uintptr_t contact,
+                                               float* speed, std::uintptr_t damageInfo, const float* point);
         static inline LuaBindingFunction originalVehicleLuaSetPositionOnGround = nullptr;
 
         struct Watched
