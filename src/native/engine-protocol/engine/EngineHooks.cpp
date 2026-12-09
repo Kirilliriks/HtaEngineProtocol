@@ -193,6 +193,8 @@ namespace Engine
             return BossHooks::InstallArmTurns(errorMessage);
         case EngineProtocolEvent_BossProgress:
             return BossHooks::InstallProgress(errorMessage);
+        case EngineProtocolEvent_BossArmHold:
+            return BossHooks::InstallHolds(errorMessage);
         case EngineProtocolEvent_ScriptCinematic:
             return CinematicHooks::InstallScriptCalls(errorMessage);
         case EngineProtocolEvent_WandererSpawn:

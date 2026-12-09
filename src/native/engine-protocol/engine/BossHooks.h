@@ -14,8 +14,9 @@
 // (Boss02's platform and arm) raises it as it plays an action of its model. BossMetalArmLoad's Explode is patched once
 // BossExplosionEvent has a listener: it raises it first. BossArm's turn is patched once BossArmTurnEvent has a
 // listener: it raises it after each turn with the arm's new direction. Boss02's NextState and its arm's exploded load
-// are patched once BossProgressEvent has a listener: each raises it after it with the boss's progress. PlayAction,
-// ExplodeLoad, TurnArm and SetProgress run them without the events.
+// are patched once BossProgressEvent has a listener: each raises it after it with the boss's progress. Boss02's arm's
+// update (the BossUpdateEvent patch) raises BossArmHoldEvent when the load it holds changed. PlayAction, ExplodeLoad,
+// TurnArm, SetProgress and HoldLoad run them without the events.
 //
 // Obj::Damage (the damage of every boss object but the drone's and the station's) and the drone's and the station's
 // own Damage are patched once BossDamageEvent has a listener: a boss object's damage raises it first, and a blocked
@@ -48,6 +49,8 @@ namespace Engine
         static bool InstallArmTurns(std::string& errorMessage);
         // Patches Boss02's NextState and its arm's exploded load (BossProgressEvent).
         static bool InstallProgress(std::string& errorMessage);
+        // Patches Boss02's arm's update (BossArmHoldEvent), as InstallUpdates does.
+        static bool InstallHolds(std::string& errorMessage);
 
         // One of the game's boss objects (a class of its Monsters folder).
         static bool IsBossObject(std::uintptr_t object);
@@ -65,6 +68,9 @@ namespace Engine
         static bool GetProgress(std::uintptr_t object, std::int32_t& state, std::int32_t& explodedLoads);
         // Puts them to these values, no BossProgressEvent; false when it is no Boss02 or has no arm.
         static bool SetProgress(std::uintptr_t object, std::int32_t state, std::int32_t explodedLoads);
+        // The boss's arm holds the load (-1: none) and puts a held one at its hand (BossArm's own hold); false without an
+        // arm or when the load is gone.
+        static bool HoldLoad(std::uintptr_t object, std::int32_t loadId, float step);
 
     private:
         // void __thiscall Update(float step, void* context), ret 0x8
@@ -106,6 +112,7 @@ namespace Engine
         using LoadExplodedFunction = void(__fastcall*)(std::uintptr_t arm, std::uintptr_t unused, std::uintptr_t message);
         static void __fastcall ArmLoadExploded(std::uintptr_t arm, std::uintptr_t unused, std::uintptr_t message);
         static void RaiseProgress(std::uintptr_t boss);
+        static void RaiseHold(std::uintptr_t arm);
 
         static void __fastcall ObjectDamage(std::uintptr_t object, std::uintptr_t unused, std::uintptr_t info);
         static void __fastcall Boss04DroneDamage(std::uintptr_t object, std::uintptr_t unused, std::uintptr_t info);

@@ -2336,5 +2336,9 @@ name = "BossArm"
 source = 'truxx\Server\Objects\Monsters\BossArm.cpp'
 base = "VehiclePart"
 fields = [
+    { name = "heldLoad", key = "boss.arm-held-load", type = "std::int32_t", note = "the id of the load it holds at its hand, -1: none" },
     { name = "explodedLoads", key = "boss.arm-exploded-loads", type = "std::int32_t", note = "the loads exploded in it in this state (message 9); back to 0 at its CriticalNumExplodedLoads" },
+]
+functions = [
+    { name = "HoldLoad", key = "boss.arm-hold-load", returns = "void", parameters = "float step", note = "the held load put at its hand as its animation's frame has it; heldLoad -1 when the load is gone" },
 ]

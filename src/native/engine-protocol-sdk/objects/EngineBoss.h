@@ -59,4 +59,10 @@ public:
     {
         return EngineProtocol::GetApi().SetBossProgress(this, state, explodedLoads) != 0;
     }
+    // Its arm holds the load (-1: none) and puts a held one at its hand, at its animation's frame (BossArm's own hold,
+    // once an update while it holds one); false without an arm or when the load is gone.
+    bool HoldLoad(int loadId, float step)
+    {
+        return EngineProtocol::GetApi().HoldBossLoad(this, loadId, step) != 0;
+    }
 };

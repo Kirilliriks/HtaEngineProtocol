@@ -19,7 +19,9 @@ namespace hta
 #pragma pack(push, 1)
     struct BossArm : VehiclePart
     {
-        std::byte unknown2A0[0x44];
+        std::byte unknown2A0[0x28];
+        std::int32_t heldLoad;  // 0x2C8 boss.arm-held-load (BossArm): the id of the load it holds at its hand, -1: none
+        std::byte unknown2CC[0x18];
         std::int32_t explodedLoads;  // 0x2E4 boss.arm-exploded-loads (BossArm): the loads exploded in it in this state (message 9); back to 0 at its CriticalNumExplodedLoads
 
         BossArm() = delete;
@@ -27,8 +29,12 @@ namespace hta
         BossArm& operator=(const BossArm&) = delete;
 
         static BossArm* At(std::uintptr_t address) { return reinterpret_cast<BossArm*>(address); }
+
+        // boss.arm-hold-load (BossArm), at the running build's address: the held load put at its hand as its animation's frame has it; heldLoad -1 when the load is gone
+        void HoldLoad(float step) { EngineTypes::FunctionAt<void(__thiscall*)(BossArm*, float)>(EngineTypes::Address::BossArm_HoldLoad)(this, step); }
     };
 #pragma pack(pop)
 
+    static_assert(offsetof(BossArm, heldLoad) == 0x2C8);
     static_assert(offsetof(BossArm, explodedLoads) == 0x2E4);
 }

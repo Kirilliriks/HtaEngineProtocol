@@ -7101,3 +7101,9 @@ keyboard-event-pressed = 0x10     # int32: nonzero down, 0 up
 [boss]
 boss02-state       = { value = 0x15C, in = "hooks.boss02-next-state" }        # int32: its current state, an index into its States (+0x150 begin, +0x154 end, 0x2C each)
 arm-exploded-loads = { value = 0x2E4, in = "hooks.boss-arm-load-exploded" }   # int32 (BossArm): the loads exploded in this state
+# void __thiscall BossArm::HoldLoad(float step), ret 0x4 - the load it holds (arm-held-load; gone: -1 there) put at
+# its hand: the bone its prototype names (+0x118) of its model's animation frame, through the arm's world matrix;
+# SetPosition and SetRotation of the load (function table +0x114, +0x118), and the hand's velocity over step kept at
+# the arm's +0x2FC for the throw. BossArm's and Boss02Arm's updates call it every update while it holds one.
+arm-hold-load = { address = 0x008D1EC0, code = "81 EC E8 00 00 00 53 8B D9" }   # sub esp,0xe8; push ebx; mov ebx,ecx
+arm-held-load = { value = 0x2C8, in = "boss.arm-hold-load" }   # int32: the held load's id, -1: none

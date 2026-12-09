@@ -28,7 +28,7 @@ namespace Engine
     {
         const Protocol::Hooks& hooks = Protocol::Get().hooks;
         return CodePatcher::Install(hooks.boss02Update, &Boss02Update, originalBoss02Update, errorMessage) &&
-               CodePatcher::Install(hooks.boss02ArmUpdate, &Boss02ArmUpdate, originalBoss02ArmUpdate, errorMessage) &&
+               InstallHolds(errorMessage) &&
                CodePatcher::Install(hooks.boss04Update, &Boss04Update, originalBoss04Update, errorMessage) &&
                CodePatcher::Install(hooks.boss04DroneUpdate, &Boss04DroneUpdate, originalBoss04DroneUpdate, errorMessage);
     }
@@ -100,6 +100,40 @@ namespace Engine
                        EngineObject::At(reinterpret_cast<std::uintptr_t>(part.object))->IsKindOf(EngineClasses::BossArm);
             });
         return arm != nullptr ? reinterpret_cast<std::uintptr_t>(arm->object) : 0;
+    }
+
+    bool BossHooks::InstallHolds(std::string& errorMessage)
+    {
+        return originalBoss02ArmUpdate != nullptr ||
+               CodePatcher::Install(Protocol::Get().hooks.boss02ArmUpdate, &Boss02ArmUpdate, originalBoss02ArmUpdate,
+                                    errorMessage);
+    }
+
+    bool BossHooks::HoldLoad(std::uintptr_t object, std::int32_t loadId, float step)
+    {
+        const std::uintptr_t arm = object != 0 ? FindArm(object) : 0;
+        if (arm == 0)
+        {
+            return false;
+        }
+        hta::BossArm* const bossArm = hta::BossArm::At(arm);
+        bossArm->heldLoad = loadId;
+        if (loadId < 0)
+        {
+            return true;
+        }
+        bossArm->HoldLoad(step);  // its own check: a load that is gone leaves heldLoad -1
+        return bossArm->heldLoad == loadId;
+    }
+
+    void BossHooks::RaiseHold(std::uintptr_t arm)
+    {
+        if (const std::uintptr_t boss = FindBossOf(arm))
+        {
+            EngineProtocolBossArmHoldEvent event{hta::Obj::At(boss)->id, reinterpret_cast<void*>(boss),
+                                                 hta::BossArm::At(arm)->heldLoad};
+            EventDispatcher::Dispatch(EngineProtocolEvent_BossArmHold, &event);
+        }
     }
 
     bool BossHooks::InstallProgress(std::string& errorMessage)
@@ -339,7 +373,13 @@ namespace Engine
     void __fastcall BossHooks::Boss02ArmUpdate(std::uintptr_t object, std::uintptr_t unused, float step,
                                                std::uintptr_t context)
     {
+        // the arm takes and lets go of its load in its update, at its action's frames
+        const std::int32_t heldBefore = hta::BossArm::At(object)->heldLoad;
         RunUpdate(originalBoss02ArmUpdate, true, object, unused, step, context);
+        if (hta::BossArm::At(object)->heldLoad != heldBefore && EventDispatcher::HasListeners(EngineProtocolEvent_BossArmHold))
+        {
+            RaiseHold(object);
+        }
     }
 
     void __fastcall BossHooks::Boss04Update(std::uintptr_t object, std::uintptr_t unused, float step, std::uintptr_t context)

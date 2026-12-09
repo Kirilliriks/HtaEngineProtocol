@@ -210,6 +210,7 @@ namespace EngineTypes
         ReplyLine_HoverColor,
         ReplyLine_Color,
         Server_Instance,
+        BossArm_HoldLoad,
         Count
     };
 }

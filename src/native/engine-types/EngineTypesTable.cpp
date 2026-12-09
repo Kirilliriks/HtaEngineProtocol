@@ -687,6 +687,7 @@ namespace EngineTypes
         {"inventory-ui", "drag-message-destination", 0x0},  // ItemDragMessage::destination
         {"inventory-ui", "drag-message-source", 0x4},  // ItemDragMessage::source
         {"boss", "boss02-state", 0x15C},  // Boss02::state
+        {"boss", "arm-held-load", 0x2C8},  // BossArm::heldLoad
         {"boss", "arm-exploded-loads", 0x2E4},  // BossArm::explodedLoads
     };
     const std::size_t entryCount = sizeof(entries) / sizeof(entries[0]);
@@ -933,8 +934,9 @@ namespace EngineTypes
         {"dialogs", "reply-line-hover-color", false},  // Address::ReplyLine_HoverColor
         {"dialogs", "reply-line-color", false},  // Address::ReplyLine_Color
         {"server", "variable", false},  // Address::Server_Instance
+        {"boss", "arm-hold-load", true},  // Address::BossArm_HoldLoad
     };
     const std::size_t addressCount = static_cast<std::size_t>(Address::Count);
     static_assert(sizeof(addressEntries) / sizeof(addressEntries[0]) == addressCount);
-    std::uintptr_t addresses[196] = {};
+    std::uintptr_t addresses[197] = {};
 }

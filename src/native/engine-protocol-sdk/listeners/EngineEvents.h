@@ -43,7 +43,7 @@
 //                       stage Before), DynamicQuestFinishEvent (can block, stage Before)
 //     Gun               GunTargetEvent, GunReloadEvent, GunFiringStartedEvent, GunFireOrderEvent
 //     Boss              BossUpdateEvent (can block), BossDamageEvent (can block), BossActionEvent, BossExplosionEvent,
-//                       BossArmTurnEvent, BossProgressEvent
+//                       BossArmTurnEvent, BossProgressEvent, BossArmHoldEvent
 //     Team              TeamDecisionStepEvent (can block)
 //     Trigger           TriggerScriptEvent (can block), TriggerScriptFinishedEvent, TriggerActivationEvent (can block)
 //     WanderersManager  WandererSpawnEvent (can block)
@@ -150,6 +150,7 @@ using BossActionEvent = EngineProtocolBossActionEvent;
 using BossExplosionEvent = EngineProtocolBossExplosionEvent;
 using BossArmTurnEvent = EngineProtocolBossArmTurnEvent;
 using BossProgressEvent = EngineProtocolBossProgressEvent;
+using BossArmHoldEvent = EngineProtocolBossArmHoldEvent;
 using VehicleWheelBrokenEvent = EngineProtocolVehicleWheelBrokenEvent;
 using KeyboardInputEvent = EngineProtocolKeyboardInputEvent;
 using VehicleDropChestEvent = EngineProtocolVehicleDropChestEvent;
@@ -280,6 +281,7 @@ ENGINE_PROTOCOL_EVENT_TYPE(BossActionEvent, EngineProtocolEvent_BossAction)
 ENGINE_PROTOCOL_EVENT_TYPE(BossExplosionEvent, EngineProtocolEvent_BossExplosion)
 ENGINE_PROTOCOL_EVENT_TYPE(BossArmTurnEvent, EngineProtocolEvent_BossArmTurn)
 ENGINE_PROTOCOL_EVENT_TYPE(BossProgressEvent, EngineProtocolEvent_BossProgress)
+ENGINE_PROTOCOL_EVENT_TYPE(BossArmHoldEvent, EngineProtocolEvent_BossArmHold)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleWheelBrokenEvent, EngineProtocolEvent_VehicleWheelBroken)
 ENGINE_PROTOCOL_EVENT_TYPE(KeyboardInputEvent, EngineProtocolEvent_KeyboardInput)
 ENGINE_PROTOCOL_EVENT_TYPE(VehicleDropChestEvent, EngineProtocolEvent_VehicleDropChest)

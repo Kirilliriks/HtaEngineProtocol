@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 54
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 55
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -164,7 +164,8 @@ enum
     EngineProtocolEvent_BossExplosion = 119,           /* EngineProtocolBossExplosionEvent (since API 1.51) */
     EngineProtocolEvent_BossArmTurn = 120,             /* EngineProtocolBossArmTurnEvent (since API 1.52) */
     EngineProtocolEvent_BossProgress = 121,            /* EngineProtocolBossProgressEvent (since API 1.53) */
-    EngineProtocolEvent_Count = 122
+    EngineProtocolEvent_BossArmHold = 122,             /* EngineProtocolBossArmHoldEvent (since API 1.55) */
+    EngineProtocolEvent_Count = 123
 };
 
 /* What a listener answers. The first Block ends the dispatch; events that cannot block ignore it. */
@@ -906,6 +907,16 @@ typedef struct EngineProtocolBossProgressEvent
     int32_t state;
     int32_t explodedLoads;
 } EngineProtocolBossProgressEvent;
+
+/* A boss's arm took a load at its hand or let it go (since API 1.55): Boss02's arm at its action's frames (it takes the
+ * load it made, then throws it); after its update. object is the boss, loadId the held load's id (-1: none any more).
+ * Not for HoldBossLoad. Game thread. */
+typedef struct EngineProtocolBossArmHoldEvent
+{
+    int32_t objectId;
+    void* object;
+    int32_t loadId;
+} EngineProtocolBossArmHoldEvent;
 
 typedef struct EngineProtocolVehicleDamagedEvent
 {
@@ -3897,6 +3908,11 @@ typedef struct EngineProtocolApi
      * object whose death another game decided. Nonzero: dead (already too); zero: no such object. Game thread. (since
      * API 1.54) */
     int32_t(ENGINE_PROTOCOL_CALL* SetObjectDead)(int32_t objectId);
+    /* The boss's arm holds the load loadId (-1: none) and, holding one, puts it at its hand as its animation's frame has
+     * it (BossArm's own hold, which its update runs every update while it holds one: the load's position and rotation,
+     * the hand's velocity over step kept for a throw). For a game whose boss logic does not run. Nonzero: done; zero:
+     * no arm, or the load is gone (the arm then holds none). Game thread. (since API 1.55) */
+    int32_t(ENGINE_PROTOCOL_CALL* HoldBossLoad)(void* object, int32_t loadId, float step);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */
