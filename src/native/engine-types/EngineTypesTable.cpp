@@ -106,6 +106,7 @@ namespace EngineTypes
         {"physic-body", "owner", 0xC},  // dxBody::owner
         {"collisions", "contact-position", 0x2C},  // dContact::position
         {"collisions", "contact-normal", 0x3C},  // dContact::normal
+        {"collisions", "contact-size", 0x68},  // dContact::Size
         {"collisions", "geom-data", 0xC},  // dxGeom::data
         {"collisions", "geom-space", 0x28},  // dxGeom::space
         {"vehicle-part", "model-state", 0x128},  // VehiclePart::modelState

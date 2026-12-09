@@ -2597,16 +2597,18 @@ find-collision-handler = { address = 0x0088CA60, code = "A1 E0 4D A3 00 83 EC 08
 # 0x005F9F50, and makes the sparks: ET_PS_STATICSSPARKLE / ET_PS_VEHICLESPARKLE, the _SLOW ones up
 # to 10 m/s, none up to 1 m/s
 dummy-vehicle-part-hit = { address = 0x0088FA90, code = "83 EC 68 55 56 57 8B FA" }   # sub esp,0x68; push ebp/esi/edi; mov edi,edx
-# void __fastcall CollisionDamage(contact (ecx?), DamageInfo*, ...): the contact's normal speed v of
+# void __fastcall CollisionDamage(PhysicObj* a (ecx), PhysicObj* b (edx; 0: none - a building, the ground),
+# dContact* contact, float* speed (out), DamageInfo* info, const float* point), ret 0x10; each body's velocity at
+# the contact's point (0x007C4D70 on the body a +0xF8 holds) gives the contact's normal speed v of
 # the two bodies (out), and the DamageInfo: amount (+0x10) = ai_clash_coeff * (ai_min_frame_time /
 # the frame's time ([server] frame-time)) * the vehicle's mass (function table +0x110; two vehicles:
 # m1 * m2 / (m1 + m2)) * max(v - a threshold console variable (entry +0x25B0) * a constant, 0)^2
 # (0x007D3350), type 1 (+0x14), place and normal; source (+0x48) the dynamic scene above 10 m/s, else
 # none. The frame's time divides it: one hit hurts more the shorter the frame (a game at 60 frames a
 # second takes 3 times the 20-frame damage of ai_min_frame_time per contact step).
-# collision-damage: patched, see [hooks] collision-damage
-ai-clash-coeff = { value = 0x2584, in = "hooks.collision-damage" }       # [memory] console variable entry (float, default 0.01)
-ai-min-frame-time = { value = 0x24A8, in = "hooks.collision-damage" }    # [memory] console variable entry (float, default 0.05)
+collision-damage = { address = 0x0088F700, code = "83 EC 5C 53 55 56 8B 74 24 6C" }   # sub esp,0x5c; push ebx/ebp/esi; mov esi,[esp+0x6c]
+ai-clash-coeff = { value = 0x2584, in = "collisions.collision-damage" }       # [memory] console variable entry (float, default 0.01)
+ai-min-frame-time = { value = 0x24A8, in = "collisions.collision-damage" }    # [memory] console variable entry (float, default 0.05)
 # void __fastcall SpaceCollide(space (ecx), void* data (edx), nearCallback), ret 0x4 - calls the
 # space's own collide (its function table +0x20) with the near callback: every pair of geoms
 # near each other. Called by [hooks] collision-pass ([hooks] collision-pass).
@@ -2617,10 +2619,11 @@ space-collide = { address = 0x0087A010, code = "8B 01 56 8B 74 24 08" }   # mov 
 # near-callback: patched, see [hooks] collision-near-callback
 # float 0.0001: a collision pass with a shorter step does nothing ([hooks] collision-pass, [hooks] collision-pass)
 collision-pass-minimum-step = 0x009E5B40
-# A contact as the near callback hands it to the handlers (dContact, 0x68 bytes: its surface first, then its
-# contact geom): [hooks] collision-damage reads the point and the normal
-contact-position = { value = 0x2C, in = "hooks.collision-damage" }   # 3 floats: mov eax,[esi+0x2c]
-contact-normal   = 0x3C   # 3 floats, read by [hooks] collision-damage
+# A contact as the near callback hands it to the handlers (dContact: its surface first, then its contact geom):
+# [collisions] collision-damage reads the point and the normal, [hooks] vehicle-collision the point (its sparks)
+contact-position = { value = 0x2C, in = "collisions.collision-damage" }   # 3 floats: mov eax,[esi+0x2c]
+contact-normal   = 0x3C   # 3 floats, read by [collisions] collision-damage
+contact-size     = 0x68   # the near callback's contacts lie this far apart
 # The physics library's geoms (ODE 0.5 style: a body's geoms read the body's position and
 # rotation, so a moved body moves its geoms at once): geom-data (+0xC) the object it belongs to (a
 # PhysicBody or a PhysicObj; a PhysicBody's own: [target-info] picked-object-id), +0x10 its body, +0x28 its space.
@@ -6633,8 +6636,9 @@ mother-panel-after-leave = { address = 0x0045F860, code = "F6 86 14 01 00 00 01"
 # in edx, 3 stack arguments), ret 0xC at both its ends ([hooks] vehicle-collision, [hooks] vehicle-collision) - two vehicles touch:
 # their owners (0x006165B0) both checked as Vehicle (0x006161E0 with 0x00A00914), the collision's
 # damage worked out (0x0088F700) and given with the vehicle's Damage (function table +0x8C,
-# [hooks] vehicle-collision), the other vehicle's id as its source ([hooks] vehicle-collision). Not patched (nothing needs to
-# tell a collision's damage yet).
+# [hooks] vehicle-collision), the other vehicle's id as its source ([hooks] vehicle-collision). Of the contacts (the first
+# stack argument; then their count and the pair's order as registered) it reads the first one's point and normal
+# only (and the contact's point for its sparks). Patched: VehicleContactEvent; the API's RunVehicleContact calls it with a contact it fills.
 vehicle-collision = { address = 0x00890430, code = "83 EC 78 55 56 8B EA 57" }   # sub esp,0x78; push ebp; push esi; mov ebp,edx; push edi
 # int __fastcall Collide(Obj* a in ecx, Obj* b in edx, dContact* contacts, int count), ret 0x8 - every
 # touching pair of objects (the physics' near callback [collisions] near-callback calls it at [collisions] near-callback): its
@@ -6643,12 +6647,6 @@ vehicle-collision = { address = 0x00890430, code = "83 EC 78 55 56 8B EA 57" }  
 # 0x007C4EC0 / 0x007C5090 at [collisions] near-callback / [collisions] near-callback), so they pass through each other. Patched by
 # SetVehicleGhost: a ghost vehicle's objects and another vehicle's answer 0.
 collision-dispatch = { address = 0x0088CB50, code = "A1 94 3E A3 00" }   # mov eax,[0xA33E94]
-# void __fastcall CollisionDamage(PhysicObj* a (ecx), PhysicObj* b (edx; 0: none - a building, the ground),
-# dContact* contact, float* speed (out), DamageInfo* info, const float* point), ret 0x10 ([collisions]
-# collision-damage's comment): each object's body velocity at the contact's point (0x007C4D70 on the body its
-# +0xF8 holds) gives the speed. Called by the contact handlers: [hooks] vehicle-collision (a and b the two vehicles),
-# [collisions] dummy-vehicle-part-hit and three more (b 0). Patched: CollisionDamageEvent, its velocities set for the call.
-collision-damage = { address = 0x0088F700, code = "83 EC 5C 53 55 56 8B 74 24 6C" }   # sub esp,0x5c; push ebx/ebp/esi; mov esi,[esp+0x6c]
 # void __thiscall DynamicScene::Collide(float step), ret 0x4 - the physics' collision pass: on the
 # dynamic scene ([objects] dynamic-scene-variable), once per server update ([server] update); with a
 # step of at least [collisions] collision-pass-minimum-step it runs [collisions] space-collide with

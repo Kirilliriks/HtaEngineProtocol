@@ -10,7 +10,7 @@
 //                       PassToMapEvent (can block), ObjectParentChangedEvent
 //     BreakableObject   BreakableObjectStateEvent (can block)
 //     PhysicObject      PhysicsObjectMovedEvent (EnginePhysicObject::WatchMoves), ScriptObjectPlacedEvent,
-//                       CollisionDamageEvent
+//                       VehicleContactEvent
 //     Radio             RadioFirstSeeEvent (can block)
 //     Radar             RadarChangedEvent
 //     Vehicle           VehicleDestinationEvent (can block), VehicleHeadlightsEvent (can block),
@@ -171,7 +171,7 @@ using ItemDraggedEvent = EngineProtocolItemDraggedEvent;
 using WeatherAppliedEvent = EngineProtocolWeatherAppliedEvent;
 using GameTimeChangedEvent = EngineProtocolGameTimeChangedEvent;
 using PhysicsObjectMovedEvent = EngineProtocolPhysicsObjectMovedEvent;
-using CollisionDamageEvent = EngineProtocolCollisionDamageEvent;
+using VehicleContactEvent = EngineProtocolVehicleContactEvent;
 using ScriptObjectPlacedEvent = EngineProtocolScriptObjectPlacedEvent;
 using VehiclePartLostEvent = EngineProtocolVehiclePartLostEvent;
 using VehiclePartHealthChangedEvent = EngineProtocolVehiclePartHealthChangedEvent;
@@ -308,7 +308,7 @@ ENGINE_PROTOCOL_EVENT_TYPE(VehicleAppearanceEvent, EngineProtocolEvent_VehicleAp
 ENGINE_PROTOCOL_EVENT_TYPE(WeatherAppliedEvent, EngineProtocolEvent_WeatherApplied)
 ENGINE_PROTOCOL_EVENT_TYPE(GameTimeChangedEvent, EngineProtocolEvent_GameTimeChanged)
 ENGINE_PROTOCOL_EVENT_TYPE(PhysicsObjectMovedEvent, EngineProtocolEvent_PhysicsObjectMoved)
-ENGINE_PROTOCOL_EVENT_TYPE(CollisionDamageEvent, EngineProtocolEvent_CollisionDamage)
+ENGINE_PROTOCOL_EVENT_TYPE(VehicleContactEvent, EngineProtocolEvent_VehicleContact)
 ENGINE_PROTOCOL_EVENT_TYPE(ScriptObjectPlacedEvent, EngineProtocolEvent_ScriptObjectPlaced)
 ENGINE_PROTOCOL_EVENT_TYPE(VehiclePartLostEvent, EngineProtocolEvent_VehiclePartLost)
 ENGINE_PROTOCOL_EVENT_TYPE(VehiclePartHealthChangedEvent, EngineProtocolEvent_VehiclePartHealthChanged)

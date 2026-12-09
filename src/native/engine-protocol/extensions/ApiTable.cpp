@@ -99,7 +99,7 @@ namespace
         "SettlementVehicleSpawn", "VehicleGetUnstuckAsked", "TownPricesRecorded", "HudCounter", "HelpShow",
         "ItemInfoFilled", "ItemSlotHighlight", "RepositoryItemsChange", "TriggerActivation", "ScriptCinematic",
         "ObjectParentChanged", "TownArticleChanged", "VehicleModifierDropped", "BossUpdate", "BossDamage",
-        "BossAction", "BossExplosion", "BossArmTurn", "BossProgress", "BossArmHold", "CollisionDamage",
+        "BossAction", "BossExplosion", "BossArmTurn", "BossProgress", "BossArmHold", "VehicleContact",
     });
     // a name for every event (a new event without one would be a null name in the log)
     static_assert(EventTypeNames.size() == EngineProtocolEvent_Count);
@@ -1653,6 +1653,11 @@ namespace
         return Engine::BossHooks::HoldLoad(reinterpret_cast<std::uintptr_t>(object), loadId, step) ? 1 : 0;
     }
 
+    std::int32_t ENGINE_PROTOCOL_CALL RunVehicleContact(const EngineProtocolVehicleContact* contact)
+    {
+        return contact != nullptr && Engine::VehicleHooks::RunContact(*contact) ? 1 : 0;
+    }
+
     std::int32_t ENGINE_PROTOCOL_CALL SetObjectDead(std::int32_t objectId)
     {
         const std::uintptr_t object = objectId >= 0 ? Engine::ObjContainerHooks::FindObject(objectId) : 0;
@@ -2519,6 +2524,7 @@ const EngineProtocolApi& ApiTable::Build(const Protocol& gameData, std::string_v
     api.SetBossProgress = &SetBossProgress;
     api.SetObjectDead = &SetObjectDead;
     api.HoldBossLoad = &HoldBossLoad;
+    api.RunVehicleContact = &RunVehicleContact;
     api.SetCinematicLineSkip = &SetCinematicLineSkip;
     api.SetCinematicEndHeld = &SetCinematicEndHeld;
     api.SetDynamicQuestLogicDisabled = &SetDynamicQuestLogicDisabled;

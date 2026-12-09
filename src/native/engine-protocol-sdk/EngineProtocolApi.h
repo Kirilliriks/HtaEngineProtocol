@@ -165,7 +165,7 @@ enum
     EngineProtocolEvent_BossArmTurn = 120,             /* EngineProtocolBossArmTurnEvent (since API 1.52) */
     EngineProtocolEvent_BossProgress = 121,            /* EngineProtocolBossProgressEvent (since API 1.53) */
     EngineProtocolEvent_BossArmHold = 122,             /* EngineProtocolBossArmHoldEvent (since API 1.55) */
-    EngineProtocolEvent_CollisionDamage = 123,         /* EngineProtocolCollisionDamageEvent (since API 1.56) */
+    EngineProtocolEvent_VehicleContact = 123,          /* EngineProtocolVehicleContactEvent (since API 1.56) */
     EngineProtocolEvent_Count = 124
 };
 
@@ -919,25 +919,38 @@ typedef struct EngineProtocolBossArmHoldEvent
     int32_t loadId;
 } EngineProtocolBossArmHoldEvent;
 
-/* A contact's collision damage is about to be worked out (since API 1.56): two vehicles touching, or a physics object
- * and something that is none (a building, the ground: otherObjectId -1). The game takes the damage from the speed of
- * the two bodies at point along the contact's normal (above a threshold, squared, times their masses) and gives it to
- * the vehicles afterwards (VehicleDamageEvent, damage type 1). A listener may set an object's linear velocity for this
- * work alone (setVelocity / setOtherVelocity nonzero): its body has it while the damage is worked out, then its own
- * again, so the physics' contact keeps the real one. Game thread, inside the physics' collision pass. */
-typedef struct EngineProtocolCollisionDamageEvent
+/* Two vehicles touch (since API 1.56): a part of each in one contact of the physics' collision pass, about to go to the
+ * game's handler of such a pair, which works out the ram's damage from the two bodies' speed at point along normal
+ * (above a threshold, squared, times their masses) and gives it to both (VehicleDamageEvent, damage type 1, the other
+ * vehicle the source). Blocked: the handler does nothing (no damage, no sparks); the physics still makes the contact's
+ * joints. Not raised for RunVehicleContact's contact. Game thread. */
+typedef struct EngineProtocolVehicleContactEvent
 {
-    int32_t objectId;
-    void* object;
-    int32_t otherObjectId;        /* -1: none */
-    void* other;
-    float point[3];               /* the contact's point */
-    float normal[3];              /* the contact's normal, as the physics gives it */
-    float linearVelocity[3];      /* in/out: the object's */
-    float otherLinearVelocity[3]; /* in/out: the other's (0 without one) */
-    int32_t setVelocity;          /* in/out, 0 */
-    int32_t setOtherVelocity;     /* in/out, 0 */
-} EngineProtocolCollisionDamageEvent;
+    int32_t vehicleObjectId;
+    void* vehicle;
+    int32_t otherVehicleObjectId;
+    void* otherVehicle;
+    const char* slotName;         /* the touching part's slot in vehicle (only during the event) */
+    const char* otherSlotName;    /* ... in otherVehicle */
+    float point[3];
+    float normal[3];              /* as the physics gives it */
+    float linearVelocity[3];      /* vehicle's */
+    float otherLinearVelocity[3]; /* otherVehicle's */
+} EngineProtocolVehicleContactEvent;
+
+/* A contact of two vehicles for RunVehicleContact: the parts in slotName and otherSlotName touching at point along
+ * normal, each vehicle with that linear velocity while the game works out its damage. */
+typedef struct EngineProtocolVehicleContact
+{
+    int32_t vehicleObjectId;
+    const char* slotName;
+    int32_t otherVehicleObjectId;
+    const char* otherSlotName;
+    float point[3];
+    float normal[3];
+    float linearVelocity[3];
+    float otherLinearVelocity[3];
+} EngineProtocolVehicleContact;
 
 typedef struct EngineProtocolVehicleDamagedEvent
 {
@@ -3934,6 +3947,12 @@ typedef struct EngineProtocolApi
      * the hand's velocity over step kept for a throw). For a game whose boss logic does not run. Nonzero: done; zero:
      * no arm, or the load is gone (the arm then holds none). Game thread. (since API 1.55) */
     int32_t(ENGINE_PROTOCOL_CALL* HoldBossLoad)(void* object, int32_t loadId, float step);
+    /* The game's handler of two touching vehicles runs for this contact, as for one of the physics' collision pass: the
+     * ram's damage of both (their armor, a ram of a vehicle that rams as the player's multiplied), its sparks. Each
+     * vehicle's body has the contact's velocity while it runs, then its own again; the physics makes no contact joint of
+     * it. For a contact another game's physics met. Nonzero: run; zero: no such vehicles or parts, or a vehicle without
+     * its physics body. Game thread. (since API 1.56) */
+    int32_t(ENGINE_PROTOCOL_CALL* RunVehicleContact)(const EngineProtocolVehicleContact* contact);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */

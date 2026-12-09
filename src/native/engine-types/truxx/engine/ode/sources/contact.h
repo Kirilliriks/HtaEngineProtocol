@@ -29,6 +29,8 @@ namespace hta
 
         static dContact* At(std::uintptr_t address) { return reinterpret_cast<dContact*>(address); }
         std::uintptr_t Address() const { return reinterpret_cast<std::uintptr_t>(this); }
+
+        static constexpr std::uint32_t Size = 0x68;  // collisions.contact-size (dContact): a contact's bytes, as the near callback holds them
     };
 #pragma pack(pop)
 

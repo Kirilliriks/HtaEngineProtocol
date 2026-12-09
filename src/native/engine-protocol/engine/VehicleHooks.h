@@ -74,6 +74,9 @@ namespace Engine
         static bool InstallAim(std::string& errorMessage);
         static bool InstallDie(std::string& errorMessage);
         static bool InstallDamage(std::string& errorMessage);
+        static bool InstallContacts(std::string& errorMessage);  // VehicleContactEvent
+        // The game's handler of two touching vehicles for this contact (EngineProtocolApi's RunVehicleContact).
+        static bool RunContact(const EngineProtocolVehicleContact& contact);
         // The vehicle passes through every other vehicle (no contacts, no collision damage) or not
         // (solid at once).
         static bool SetGhost(std::int32_t objectId, bool ghost);
@@ -177,6 +180,13 @@ namespace Engine
         using CollideFunction = int(__fastcall*)(std::uintptr_t objectA, std::uintptr_t objectB, std::uintptr_t contacts,
                                                  std::int32_t count);
         static inline CollideFunction originalCollide = nullptr;
+        // int __fastcall (VehiclePart* a, VehiclePart* b, dContact* contacts, int count, int order), ret 0xC: two
+        // vehicles' parts touch ([hooks] vehicle-collision)
+        static int __fastcall ContactHook(std::uintptr_t partA, std::uintptr_t partB, std::uintptr_t contacts,
+                                          std::int32_t count, std::int32_t order);
+        using ContactFunction = int(__fastcall*)(std::uintptr_t partA, std::uintptr_t partB, std::uintptr_t contacts,
+                                                 std::int32_t count, std::int32_t order);
+        static inline ContactFunction originalContact = nullptr;
         // by object id, each until the object leaves the object table (Forget); all on the game thread
         static inline std::set<std::int32_t> ghosts;     // SetGhost's vehicles
         static inline std::set<std::int32_t> notSolid;   // SetSolid's objects that collide with nothing

@@ -28,6 +28,9 @@
 #include "objects/EngineObject.h"
 #include "truxx/Server/Objects/Vehicle.h"
 #include "truxx/Server/Objects/Cabin.h"
+#include "truxx/Server/Objects/Base/ComplexPhysicObj.h"
+#include "truxx/Server/Objects/PhysicBodies/VehiclePart.h"
+#include "truxx/engine/ode/sources/contact.h"
 
 #include <algorithm>
 #include <cmath>
@@ -224,6 +227,94 @@ namespace Engine
     {
         return originalDamage != nullptr ||
                CodePatcher::Install(Protocol::Get().hooks.vehicleDamage, &DamageHook, originalDamage, errorMessage);
+    }
+
+    bool VehicleHooks::InstallContacts(std::string& errorMessage)
+    {
+        return originalContact != nullptr ||
+               CodePatcher::Install(Protocol::Get().hooks.vehicleCollision, &ContactHook, originalContact, errorMessage);
+    }
+
+    int __fastcall VehicleHooks::ContactHook(std::uintptr_t partA, std::uintptr_t partB, std::uintptr_t contacts,
+                                             std::int32_t count, std::int32_t order)
+    {
+        const std::uintptr_t vehicleA = FindOwnerVehicle(partA);
+        const std::uintptr_t vehicleB = FindOwnerVehicle(partB);
+        if (count <= 0 || contacts == 0 || vehicleA == 0 || vehicleB == 0 || !PhysicObjHooks::HasBody(vehicleA) ||
+            !PhysicObjHooks::HasBody(vehicleB) || !EventDispatcher::HasListeners(EngineProtocolEvent_VehicleContact))
+        {
+            return originalContact(partA, partB, contacts, count, order);
+        }
+        const hta::dContact& contact = *hta::dContact::At(contacts);  // the handler reads only the first
+        EngineProtocolVehicleContactEvent event{};
+        event.vehicleObjectId = hta::Obj::At(vehicleA)->id;
+        event.vehicle = reinterpret_cast<void*>(vehicleA);
+        event.otherVehicleObjectId = hta::Obj::At(vehicleB)->id;
+        event.otherVehicle = reinterpret_cast<void*>(vehicleB);
+        event.slotName = hta::VehiclePart::At(partA)->slotName;
+        event.otherSlotName = hta::VehiclePart::At(partB)->slotName;
+        std::copy_n(contact.position, 3, event.point);
+        std::copy_n(contact.normal, 3, event.normal);
+        alignas(16) float velocity[4]{};
+        hta::PhysicObj::At(vehicleA)->GetLinearVelocity(velocity);
+        std::copy_n(velocity, 3, event.linearVelocity);
+        hta::PhysicObj::At(vehicleB)->GetLinearVelocity(velocity);
+        std::copy_n(velocity, 3, event.otherLinearVelocity);
+        if (EventDispatcher::Dispatch(EngineProtocolEvent_VehicleContact, &event) == EngineProtocolEventResult_Block)
+        {
+            return 1;  // as the handler's every way out: the physics makes the contact's joints
+        }
+        return originalContact(partA, partB, contacts, count, order);
+    }
+
+    // The handler's damage reads each vehicle's body velocity at the contact's point: the contact's velocities are the
+    // bodies' for the call alone, then their own again, so the physics goes on with its own.
+    bool VehicleHooks::RunContact(const EngineProtocolVehicleContact& contact)
+    {
+        const std::uintptr_t vehicleA = ObjContainerHooks::FindObject(contact.vehicleObjectId);
+        const std::uintptr_t vehicleB = ObjContainerHooks::FindObject(contact.otherVehicleObjectId);
+        if (vehicleA == 0 || vehicleB == 0 || vehicleA == vehicleB || contact.slotName == nullptr ||
+            contact.otherSlotName == nullptr || !EngineObject::At(vehicleA)->IsKindOf(EngineClasses::Vehicle) ||
+            !EngineObject::At(vehicleB)->IsKindOf(EngineClasses::Vehicle) || !PhysicObjHooks::HasBody(vehicleA) ||
+            !PhysicObjHooks::HasBody(vehicleB))
+        {
+            return false;
+        }
+        const char* nameA = contact.slotName;  // FindPart takes a name object, its char* first
+        const char* nameB = contact.otherSlotName;
+        const auto partA = reinterpret_cast<std::uintptr_t>(hta::ComplexPhysicObj::At(vehicleA)->FindPart(&nameA));
+        const auto partB = reinterpret_cast<std::uintptr_t>(hta::ComplexPhysicObj::At(vehicleB)->FindPart(&nameB));
+        const ContactFunction function = originalContact != nullptr
+                                              ? originalContact
+                                              : reinterpret_cast<ContactFunction>(Protocol::Get().hooks.vehicleCollision.address);
+        if (partA == 0 || partB == 0 || function == nullptr)
+        {
+            return false;
+        }
+        alignas(16) std::byte buffer[hta::dContact::Size]{};
+        hta::dContact& touch = *hta::dContact::At(reinterpret_cast<std::uintptr_t>(buffer));
+        std::copy_n(contact.point, 3, touch.position);
+        std::copy_n(contact.normal, 3, touch.normal);
+        alignas(16) float ownA[4]{};
+        alignas(16) float ownB[4]{};
+        alignas(16) float setA[4]{contact.linearVelocity[0], contact.linearVelocity[1], contact.linearVelocity[2], 0.0f};
+        alignas(16) float setB[4]{contact.otherLinearVelocity[0], contact.otherLinearVelocity[1],
+                                  contact.otherLinearVelocity[2], 0.0f};
+        hta::PhysicObj::At(vehicleA)->GetLinearVelocity(ownA);
+        hta::PhysicObj::At(vehicleB)->GetLinearVelocity(ownB);
+        hta::PhysicObj::At(vehicleA)->SetLinearVelocityBase(setA);
+        hta::PhysicObj::At(vehicleB)->SetLinearVelocityBase(setB);
+        function(partA, partB, reinterpret_cast<std::uintptr_t>(buffer), 1, 0);
+        // the damage may have killed one: its body stays until the object goes, so it is still there to restore
+        if (PhysicObjHooks::HasBody(vehicleA))
+        {
+            hta::PhysicObj::At(vehicleA)->SetLinearVelocityBase(ownA);
+        }
+        if (PhysicObjHooks::HasBody(vehicleB))
+        {
+            hta::PhysicObj::At(vehicleB)->SetLinearVelocityBase(ownB);
+        }
+        return true;
     }
 
     bool VehicleHooks::SetRamsAsPlayer(std::int32_t objectId, bool rams)

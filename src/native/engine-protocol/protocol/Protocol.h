@@ -608,7 +608,7 @@ struct Protocol
         PatchedFunction vehicleUpdateAim;       // Vehicle::UpdateAim
         PatchedFunction vehicleDie;             // Vehicle::Die
         PatchedFunction vehicleDamage;          // Vehicle::Damage
-        PatchedFunction collisionDamage;        // CollisionDamage: a contact's damage from the bodies' speed
+        PatchedFunction vehicleCollision;       // VehiclePart x VehiclePart's contact handler: a ram's damage
         PatchedFunction wheelBreak;             // Wheel::Break
         PatchedFunction vehicleProcessModifier; // Vehicle::ProcessModifier
         PatchedFunction vehicleDropChest;       // Vehicle::DropChest
