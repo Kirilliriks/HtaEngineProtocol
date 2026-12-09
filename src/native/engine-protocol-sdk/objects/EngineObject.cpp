@@ -207,6 +207,11 @@ bool EngineObject::IsDead() const
     return (Game(*this).flags & hta::Obj::DeadFlag) != 0;
 }
 
+bool EngineObject::SetDead()
+{
+    return EngineProtocol::GetApi().SetObjectDead(GetId()) != 0;
+}
+
 bool EngineObject::IsRemoved() const
 {
     return (Game(*this).flags & hta::Obj::RemovedFlag) != 0;

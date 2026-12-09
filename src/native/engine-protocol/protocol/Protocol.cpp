@@ -808,6 +808,7 @@ std::optional<Protocol> Protocol::ReadFile(const std::filesystem::path& filePath
     reader.ReadPatchedFunction("hooks", "boss-arm-turn", hooks.bossArmTurn, data.signatures);
     reader.ReadPatchedFunction("hooks", "boss02-next-state", hooks.boss02NextState, data.signatures);
     reader.ReadPatchedFunction("hooks", "boss-arm-load-exploded", hooks.bossArmLoadExploded, data.signatures);
+    reader.ReadPatchedFunction("hooks", "animated-node-drawn-check", hooks.animatedNodeDrawnCheck, data.signatures);
     reader.ReadPatchedFunction("hooks", "gun-set-target", hooks.gunSetTarget, data.signatures);
     reader.ReadPatchedFunction("hooks", "gun-reload", hooks.gunReload, data.signatures);
     reader.ReadPatchedFunction("hooks", "pump-messages", hooks.pumpMessages, data.signatures);

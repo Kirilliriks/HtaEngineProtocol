@@ -738,6 +738,7 @@ namespace EngineTypes
     // in Address's order: an entry's place is its enumerator's value
     const AddressEntry addressEntries[] = {
         {"inventory-ui", "item-health", true},  // Address::Obj_GetItemHealth
+        {"objects", "set-dead", true},  // Address::Obj_SetDead
         {"objects", "object-update", true},  // Address::Obj_ObjUpdate
         {"objects", "object-message", true},  // Address::Obj_ObjOnMessage
         {"objects", "object-load-from-xml", true},  // Address::Obj_ObjLoadFromXml
@@ -935,5 +936,5 @@ namespace EngineTypes
     };
     const std::size_t addressCount = static_cast<std::size_t>(Address::Count);
     static_assert(sizeof(addressEntries) / sizeof(addressEntries[0]) == addressCount);
-    std::uintptr_t addresses[195] = {};
+    std::uintptr_t addresses[196] = {};
 }

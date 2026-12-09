@@ -69,6 +69,7 @@ virtuals = [
 ]
 functions = [
     { name = "GetItemHealth", key = "inventory-ui.item-health", returns = "Health*", parameters = "", note = "an item's health block: a ware's, a part's, a vehicle's from its chassis; a gadget a full one, anything else an empty one" },
+    { name = "SetDead", key = "objects.set-dead", returns = "void", parameters = "", note = "its death: DeadFlag, and the first time the interface's notice and game event 9 (GE_OBJECT_DIE) with its id" },
     { name = "ObjUpdate", key = "objects.object-update", returns = "void", parameters = "float deltaTime, std::int32_t flag", note = "Obj's own Update (not an override's): what every object's update does" },
     { name = "ObjOnMessage", key = "objects.object-message", returns = "std::int32_t", parameters = "const void* message", note = "Obj's own message handler" },
     { name = "ObjLoadFromXml", key = "objects.object-load-from-xml", returns = "std::int32_t", parameters = "void* file, void* node", note = "Obj's own LoadFromXml (its part of an object's load)" },

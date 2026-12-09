@@ -571,6 +571,7 @@ struct Protocol
         PatchedFunction bossArmTurn;            // BossArm::TurnTo
         PatchedFunction boss02NextState;        // Boss02::NextState
         PatchedFunction bossArmLoadExploded;    // BossArm::OnLoadExploded
+        PatchedFunction animatedNodeDrawnCheck; // SgAnimatedModelNode's step: animates only a model drawn last frame
         PatchedFunction gunSetTarget;           // Gun::SetTarget
         PatchedFunction gunReload;              // Gun::Reload
         PatchedFunction pumpMessages;           // the application's window message pump (each frame)

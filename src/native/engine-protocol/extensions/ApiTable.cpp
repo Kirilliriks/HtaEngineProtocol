@@ -60,6 +60,7 @@
 #include "extensions/SettingsRegistry.h"
 #include "extensions/ToolRegistry.h"
 #include "logging/Log.h"
+#include "truxx/Server/Objects/Base/Obj.h"
 #include "truxx/Server/Objects/Chest.h"
 
 #include <algorithm>
@@ -1647,6 +1648,17 @@ namespace
         return Engine::BossHooks::SetProgress(reinterpret_cast<std::uintptr_t>(object), state, explodedLoads) ? 1 : 0;
     }
 
+    std::int32_t ENGINE_PROTOCOL_CALL SetObjectDead(std::int32_t objectId)
+    {
+        const std::uintptr_t object = objectId >= 0 ? Engine::ObjContainerHooks::FindObject(objectId) : 0;
+        if (object == 0)
+        {
+            return 0;
+        }
+        hta::Obj::At(object)->SetDead();  // its notice and game event only the first time: a second call is harmless
+        return 1;
+    }
+
     std::int32_t ENGINE_PROTOCOL_CALL SetHeadless(std::int32_t headless)
     {
         std::string errorMessage;
@@ -2500,6 +2512,7 @@ const EngineProtocolApi& ApiTable::Build(const Protocol& gameData, std::string_v
     api.TurnBossArm = &TurnBossArm;
     api.GetBossProgress = &GetBossProgress;
     api.SetBossProgress = &SetBossProgress;
+    api.SetObjectDead = &SetObjectDead;
     api.SetCinematicLineSkip = &SetCinematicLineSkip;
     api.SetCinematicEndHeld = &SetCinematicEndHeld;
     api.SetDynamicQuestLogicDisabled = &SetDynamicQuestLogicDisabled;

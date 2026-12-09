@@ -166,6 +166,9 @@ public:
     bool IsRemoved() const;
     // Its death came (Obj::SetDead, at the end of a vehicle's or a turret's death); it stays set while the object exists.
     bool IsDead() const;
+    // Its death as the game's own (Obj::SetDead: the dead flag, the interface's notice, GE_OBJECT_DIE), for an object
+    // whose death another game decided; false when it is gone.
+    bool SetDead();
 
 protected:
     // Find for a typed class: the object, if it is one of View.

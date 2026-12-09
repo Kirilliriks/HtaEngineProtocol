@@ -15,6 +15,7 @@ namespace EngineTypes
     enum class Address : std::size_t
     {
         Obj_GetItemHealth,
+        Obj_SetDead,
         Obj_ObjUpdate,
         Obj_ObjOnMessage,
         Obj_ObjLoadFromXml,

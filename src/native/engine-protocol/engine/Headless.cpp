@@ -17,6 +17,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace Engine
@@ -112,6 +113,16 @@ namespace Engine
                 !ApplicationHooks::Install(panelError))
             {
                 Log::Write("headless: a cutscene's voiced lines wait until the window is shown ({})", panelError);
+            }
+            // an animated model steps only when the renderer drew it the frame before: none here. Boss arms wait for
+            // their animations' frames ([hooks] animated-node-drawn-check), so every model steps as if seen
+            static constexpr std::array<std::byte, 8> AnimateUndrawn{std::byte{0x39}, std::byte{0x8E}, std::byte{0x78},
+                                                                     std::byte{0x01}, std::byte{0x00}, std::byte{0x00},
+                                                                     std::byte{0xEB}, std::byte{0x0A}};
+            if (std::string animationError;
+                !CodePatcher::Replace(Protocol::Get().hooks.animatedNodeDrawnCheck, AnimateUndrawn, animationError))
+            {
+                Log::Write("headless: the models' animations stand still until the window is shown ({})", animationError);
             }
             if (std::string cursorError; !CodePatcher::Install(Protocol::Get().hooks.applicationConfineCursor,
                                                                 &ConfineCursor, originalConfineCursor, cursorError))

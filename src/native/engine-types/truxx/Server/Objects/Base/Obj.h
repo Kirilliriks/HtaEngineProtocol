@@ -75,6 +75,8 @@ namespace hta
 
         // inventory-ui.item-health (Obj), at the running build's address: an item's health block: a ware's, a part's, a vehicle's from its chassis; a gadget a full one, anything else an empty one
         Health* GetItemHealth() { return EngineTypes::FunctionAt<Health*(__thiscall*)(Obj*)>(EngineTypes::Address::Obj_GetItemHealth)(this); }
+        // objects.set-dead (Obj), at the running build's address: its death: DeadFlag, and the first time the interface's notice and game event 9 (GE_OBJECT_DIE) with its id
+        void SetDead() { EngineTypes::FunctionAt<void(__thiscall*)(Obj*)>(EngineTypes::Address::Obj_SetDead)(this); }
         // objects.object-update (Obj), at the running build's address: Obj's own Update (not an override's): what every object's update does
         void ObjUpdate(float deltaTime, std::int32_t flag) { EngineTypes::FunctionAt<void(__thiscall*)(Obj*, float, std::int32_t)>(EngineTypes::Address::Obj_ObjUpdate)(this, deltaTime, flag); }
         // objects.object-message (Obj), at the running build's address: Obj's own message handler

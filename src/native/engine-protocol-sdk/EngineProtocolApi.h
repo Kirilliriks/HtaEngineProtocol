@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 53
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 54
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -3892,6 +3892,11 @@ typedef struct EngineProtocolApi
     /* Puts Boss02's progress to these values, as another game's boss has it; nothing else of its logic runs (what a
      * state brings is that game's). Nonzero: done; zero: not a Boss02 or no arm. Game thread. (since API 1.53) */
     int32_t(ENGINE_PROTOCOL_CALL* SetBossProgress)(void* object, int32_t state, int32_t explodedLoads);
+    /* The game's death of the object (Obj::SetDead): its dead flag, and the first time the interface's notice and game
+     * event 9 (GE_OBJECT_DIE) with its id - a vehicle's death effects not, those are Vehicle::Die's before it. For an
+     * object whose death another game decided. Nonzero: dead (already too); zero: no such object. Game thread. (since
+     * API 1.54) */
+    int32_t(ENGINE_PROTOCOL_CALL* SetObjectDead)(int32_t objectId);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */

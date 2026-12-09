@@ -6184,6 +6184,13 @@ boss02-next-state = { address = 0x00736400, code = "56 8B F1 B8 01 00 00 00" }  
 # prototype's CriticalNumExplodedLoads (prototype +0x11C) back to 0 and game event 0x43 raised. Patched:
 # BossProgressEvent after it.
 boss-arm-load-exploded = { address = 0x008D3820, code = "0F 57 C0 56 57 6A 01" }   # xorps xmm0,xmm0; push esi; push edi; push 1
+# int __thiscall SgAnimatedModelNode::UpdateAnimation(?, int time), ret 0x8 (0x0072FAD0, its function table +0x54) - an
+# animated model's step: its animation (interface 1's +0x28, the frame a boss arm's logic reads, [hooks] boss-arm-turn's
+# BossArm) advances only when the node's +0x178 is the frame counter less 1, the frame the renderer last drew it in
+# (the renderer writes it, hta.exe does not): a model nobody looks at stands still. This is that check, cmp then je over
+# the return of 0. Patched on a hidden game (Headless): je made jmp, so its models animate as if seen, and a boss
+# whose arm waits for its action's last frame (GE_BOSS_ARM_ACTION_FINISHED) goes on.
+animated-node-drawn-check = { address = 0x0072FB26, code = "39 8E 78 01 00 00 74 0A" }   # cmp [esi+0x178],ecx; je +0xA
 # [static-auto-gun] die: void __thiscall StaticAutoGun::Die(int), ret 0x4 - the health block's
 # function object calls it; a living turret at its health minimum loses its gun (TakeOffPart, function
 # table +0x1A4, then the part's +0x54), its DOT gets the destroyed model, the effect
