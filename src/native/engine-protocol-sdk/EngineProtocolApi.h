@@ -939,7 +939,7 @@ typedef struct EngineProtocolVehicleContactEvent
 } EngineProtocolVehicleContactEvent;
 
 /* A contact of two vehicles for RunVehicleContact: the parts in slotName and otherSlotName touching at point along
- * normal, each vehicle with that linear velocity while the game works out its damage. */
+ * normal, each vehicle with that linear velocity and no spin while the game works out its damage. */
 typedef struct EngineProtocolVehicleContact
 {
     int32_t vehicleObjectId;
@@ -3949,7 +3949,8 @@ typedef struct EngineProtocolApi
     int32_t(ENGINE_PROTOCOL_CALL* HoldBossLoad)(void* object, int32_t loadId, float step);
     /* The game's handler of two touching vehicles runs for this contact, as for one of the physics' collision pass: the
      * ram's damage of both (their armor, a ram of a vehicle that rams as the player's multiplied), its sparks. Each
-     * vehicle's body has the contact's velocity while it runs, then its own again; the physics makes no contact joint of
+     * vehicle's body has the contact's linear velocity and no angular velocity while it runs (the point is the caller's,
+     * not where the body is), then its own again; the physics makes no contact joint of
      * it. For a contact another game's physics met. Nonzero: run; zero: no such vehicles or parts, or a vehicle without
      * its physics body. Game thread. (since API 1.56) */
     int32_t(ENGINE_PROTOCOL_CALL* RunVehicleContact)(const EngineProtocolVehicleContact* contact);

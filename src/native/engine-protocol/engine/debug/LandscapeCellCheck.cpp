@@ -105,7 +105,7 @@ namespace Engine
 
     void LandscapeCellCheck::Report(const std::vector<std::int32_t>& activated, std::int32_t cellsPerRow)
     {
-        // as the game takes a position's cell (0x00609210): its metres times one over the rounded cell size
+        // as the game takes a position's cell: its metres times one over the rounded cell size
         const float cellSize = std::round(hta::LandscapeCollision::CellSize());
         if (cellSize < 1.0f)
         {

@@ -321,7 +321,8 @@ public:
     // the truck is deleted with whatever else it carries. False: no such try-on truck (logged).
     static bool DeleteTradeVehicle(std::int32_t tradeVehicleObjectId);
     // The game's handler of two touching vehicles for this contact (a ram another game's physics met): the damage of
-    // both from the contact's velocities, which are the bodies' for the call alone; false: no such vehicles or parts.
+    // both from the contact's velocities, which are the bodies' for the call alone (no spin meanwhile); false: no such
+    // vehicles or parts.
     static bool RunContact(const EngineProtocolVehicleContact& contact)
     {
         return EngineProtocol::GetApi().RunVehicleContact(&contact) != 0;

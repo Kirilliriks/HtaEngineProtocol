@@ -267,8 +267,10 @@ namespace Engine
         return originalContact(partA, partB, contacts, count, order);
     }
 
-    // The handler's damage reads each vehicle's body velocity at the contact's point: the contact's velocities are the
-    // bodies' for the call alone, then their own again, so the physics goes on with its own.
+    // The handler's damage reads each vehicle's body velocity at the contact's point ([physic-body] get-point-velocity:
+    // the linear velocity plus the spin times the point's distance from the body's centre). The contact's point is
+    // another game's, away from where this game's body is: each body gets the contact's linear velocity and no spin
+    // for the call alone, then its own again, so the physics goes on with its own.
     bool VehicleHooks::RunContact(const EngineProtocolVehicleContact& contact)
     {
         const std::uintptr_t vehicleA = ObjContainerHooks::FindObject(contact.vehicleObjectId);
@@ -297,22 +299,31 @@ namespace Engine
         std::copy_n(contact.normal, 3, touch.normal);
         alignas(16) float ownA[4]{};
         alignas(16) float ownB[4]{};
+        alignas(16) float spinA[4]{};
+        alignas(16) float spinB[4]{};
+        alignas(16) const float still[4]{};
         alignas(16) float setA[4]{contact.linearVelocity[0], contact.linearVelocity[1], contact.linearVelocity[2], 0.0f};
         alignas(16) float setB[4]{contact.otherLinearVelocity[0], contact.otherLinearVelocity[1],
                                   contact.otherLinearVelocity[2], 0.0f};
         hta::PhysicObj::At(vehicleA)->GetLinearVelocity(ownA);
         hta::PhysicObj::At(vehicleB)->GetLinearVelocity(ownB);
+        hta::PhysicObj::At(vehicleA)->GetAngularVelocity(spinA);
+        hta::PhysicObj::At(vehicleB)->GetAngularVelocity(spinB);
         hta::PhysicObj::At(vehicleA)->SetLinearVelocityBase(setA);
         hta::PhysicObj::At(vehicleB)->SetLinearVelocityBase(setB);
+        hta::PhysicObj::At(vehicleA)->SetAngularVelocity(still);
+        hta::PhysicObj::At(vehicleB)->SetAngularVelocity(still);
         function(partA, partB, reinterpret_cast<std::uintptr_t>(buffer), 1, 0);
         // the damage may have killed one: its body stays until the object goes, so it is still there to restore
         if (PhysicObjHooks::HasBody(vehicleA))
         {
             hta::PhysicObj::At(vehicleA)->SetLinearVelocityBase(ownA);
+            hta::PhysicObj::At(vehicleA)->SetAngularVelocity(spinA);
         }
         if (PhysicObjHooks::HasBody(vehicleB))
         {
             hta::PhysicObj::At(vehicleB)->SetLinearVelocityBase(ownB);
+            hta::PhysicObj::At(vehicleB)->SetAngularVelocity(spinB);
         }
         return true;
     }

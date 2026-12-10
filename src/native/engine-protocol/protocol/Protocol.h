@@ -58,6 +58,14 @@ struct Protocol
         std::vector<std::byte> code;
     };
 
+    // A byte change of the engine's code (CodePatcher::Replace), from the engine data's { address, code, patch }:
+    // code is what is there, patch what it becomes (no longer than code).
+    struct BytePatch
+    {
+        PatchedFunction code;
+        std::vector<std::byte> patch;
+    };
+
     // The Lua 5.0 C API inside the executable, in the order of EngineProtocolLuaApi.
     struct LuaApi
     {
@@ -571,7 +579,7 @@ struct Protocol
         PatchedFunction bossArmTurn;            // BossArm::TurnTo
         PatchedFunction boss02NextState;        // Boss02::NextState
         PatchedFunction bossArmLoadExploded;    // BossArm::OnLoadExploded
-        PatchedFunction animatedNodeDrawnCheck; // SgAnimatedModelNode's step: animates only a model drawn last frame
+        BytePatch animatedNodeDrawnCheck;       // SgAnimatedModelNode's step: animates only a model drawn last frame
         PatchedFunction gunSetTarget;           // Gun::SetTarget
         PatchedFunction gunReload;              // Gun::Reload
         PatchedFunction pumpMessages;           // the application's window message pump (each frame)
@@ -881,12 +889,10 @@ struct Protocol
     // The engine types' functions and globals in this build (EngineTypes::addressEntries' order); SetCurrent puts them
     // into EngineTypes::addresses.
     std::vector<std::uintptr_t> engineTypeAddresses;
-    // A byte change for test copies ([test-patches]): code is what is there, patch what it becomes.
-    struct TestPatch
+    // A byte change for test copies ([test-patches]).
+    struct TestPatch : BytePatch
     {
         std::string name;
-        PatchedFunction code;
-        std::vector<std::byte> patch;
     };
     std::vector<TestPatch> testPatches;
     LuaApi lua;

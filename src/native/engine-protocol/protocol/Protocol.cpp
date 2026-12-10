@@ -239,7 +239,25 @@ namespace
             }
         }
 
-        // Every key of section: { address, code, patch } (a byte change; patch no longer than code).
+        // <key> = { address, code, patch }: a byte change, patch no longer than code.
+        void ReadBytePatch(std::string_view section, std::string_view key, Protocol::BytePatch& patch,
+                           std::vector<Protocol::CodeSignature>& signatures)
+        {
+            ReadFunction(section, key, patch.code.address, signatures);
+            if (!error.empty())
+            {
+                return;
+            }
+            patch.code.code = signatures.back().bytes;
+            const std::optional<std::string> bytes = root[section][key]["patch"].value<std::string>();
+            if (!bytes || !ParseBytes(*bytes, patch.patch) || patch.patch.empty() ||
+                patch.patch.size() > patch.code.code.size())
+            {
+                error = std::format("[{}] {}: patch must be hexadecimal bytes, no more than code", section, key);
+            }
+        }
+
+        // Every key of section: a byte change (ReadBytePatch).
         void ReadTestPatches(std::string_view section, std::vector<Protocol::TestPatch>& patches,
                              std::vector<Protocol::CodeSignature>& signatures)
         {
@@ -248,23 +266,13 @@ namespace
             {
                 return;
             }
-            for (const auto& [key, value] : *table)
+            for (const auto& entry : *table)
             {
                 Protocol::TestPatch patch;
-                patch.name = std::string(key.str());
-                ReadFunction(section, key.str(), patch.code.address, signatures);
+                patch.name = std::string(entry.first.str());
+                ReadBytePatch(section, entry.first.str(), patch, signatures);
                 if (!error.empty())
                 {
-                    return;
-                }
-                patch.code.code = signatures.back().bytes;
-                const std::optional<std::string> bytes =
-                    value.is_table() ? (*value.as_table())["patch"].value<std::string>() : std::nullopt;
-                if (!bytes || !ParseBytes(*bytes, patch.patch) || patch.patch.empty() ||
-                    patch.patch.size() > patch.code.code.size())
-                {
-                    error = std::format("[{}] {}: patch must be hexadecimal bytes, no more than code", section,
-                                        key.str());
                     return;
                 }
                 patches.push_back(std::move(patch));
@@ -808,7 +816,7 @@ std::optional<Protocol> Protocol::ReadFile(const std::filesystem::path& filePath
     reader.ReadPatchedFunction("hooks", "boss-arm-turn", hooks.bossArmTurn, data.signatures);
     reader.ReadPatchedFunction("hooks", "boss02-next-state", hooks.boss02NextState, data.signatures);
     reader.ReadPatchedFunction("hooks", "boss-arm-load-exploded", hooks.bossArmLoadExploded, data.signatures);
-    reader.ReadPatchedFunction("hooks", "animated-node-drawn-check", hooks.animatedNodeDrawnCheck, data.signatures);
+    reader.ReadBytePatch("hooks", "animated-node-drawn-check", hooks.animatedNodeDrawnCheck, data.signatures);
     reader.ReadPatchedFunction("hooks", "gun-set-target", hooks.gunSetTarget, data.signatures);
     reader.ReadPatchedFunction("hooks", "gun-reload", hooks.gunReload, data.signatures);
     reader.ReadPatchedFunction("hooks", "pump-messages", hooks.pumpMessages, data.signatures);

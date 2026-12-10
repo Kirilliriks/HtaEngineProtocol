@@ -1875,6 +1875,10 @@ get-position-pointer = { address = 0x007C4720, code = "8D 81 98 00 00 00 C3" }  
 get-rotation-pointer = { address = 0x007C4740, code = "8D 81 A8 00 00 00 C3" }   # lea eax,[ecx+0xa8]; ret
 get-linear-velocity-pointer  = { address = 0x007C4750, code = "8D 81 E8 00 00 00 C3" }   # lea eax,[ecx+0xe8]; ret
 get-angular-velocity-pointer = { address = 0x007C4760, code = "8D 81 F8 00 00 00 C3" }   # lea eax,[ecx+0xf8]; ret
+# void __fastcall GetPointVelocity(PhysicBody* body (ecx), float* out (edx), float x, float y, float z), ret 0xC - the
+# body's velocity at a world point: linear-velocity + angular-velocity x (the point - position), out 3 floats (ODE's
+# dBodyGetPointVel); [collisions] collision-damage reads each vehicle's so
+get-point-velocity = { address = 0x007C49E0, code = "8B 81 E8 00 00 00 F3 0F 10 44 24 04" }   # mov eax,[ecx+0xe8]; movss xmm0,[esp+4]
 # bool __thiscall IsEnabled() - !(flags & disabled-flag)
 is-enabled = { address = 0x007C4BE0, code = "8B 41 18 C1 E8 02 F7 D0" }   # mov eax,[ecx+0x18]; shr eax,2; not eax
 # void __fastcall SetEnabledChangedCallback(body, callback) - writes enabled-changed-callback
@@ -2599,7 +2603,7 @@ find-collision-handler = { address = 0x0088CA60, code = "A1 E0 4D A3 00 83 EC 08
 dummy-vehicle-part-hit = { address = 0x0088FA90, code = "83 EC 68 55 56 57 8B FA" }   # sub esp,0x68; push ebp/esi/edi; mov edi,edx
 # void __fastcall CollisionDamage(PhysicObj* a (ecx), PhysicObj* b (edx; 0: none - a building, the ground),
 # dContact* contact, float* speed (out), DamageInfo* info, const float* point), ret 0x10; each body's velocity at
-# the contact's point (0x007C4D70 on the body a +0xF8 holds) gives the contact's normal speed v of
+# the contact's point ([physic-body] get-point-velocity on the body a +0xF8 holds) gives the contact's normal speed v of
 # the two bodies (out), and the DamageInfo: amount (+0x10) = ai_clash_coeff * (ai_min_frame_time /
 # the frame's time ([server] frame-time)) * the vehicle's mass (function table +0x110; two vehicles:
 # m1 * m2 / (m1 + m2)) * max(v - a threshold console variable (entry +0x25B0) * a constant, 0)^2
@@ -6181,7 +6185,7 @@ boss-arm-load-exploded = { address = 0x008D3820, code = "0F 57 C0 56 57 6A 01" }
 # (the renderer writes it, hta.exe does not): a model nobody looks at stands still. This is that check, cmp then je over
 # the return of 0. Patched on a hidden game (Headless): je made jmp, so its models animate as if seen, and a boss
 # whose arm waits for its action's last frame (GE_BOSS_ARM_ACTION_FINISHED) goes on.
-animated-node-drawn-check = { address = 0x0072FB26, code = "39 8E 78 01 00 00 74 0A" }   # cmp [esi+0x178],ecx; je +0xA
+animated-node-drawn-check = { address = 0x0072FB26, code = "39 8E 78 01 00 00 74 0A", patch = "39 8E 78 01 00 00 EB 0A" }   # cmp [esi+0x178],ecx; je +0xA -> jmp
 # [static-auto-gun] die: void __thiscall StaticAutoGun::Die(int), ret 0x4 - the health block's
 # function object calls it; a living turret at its health minimum loses its gun (TakeOffPart, function
 # table +0x1A4, then the part's +0x54), its DOT gets the destroyed model, the effect
