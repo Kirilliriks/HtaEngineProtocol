@@ -2623,7 +2623,7 @@ dummy-vehicle-part-hit = { address = 0x0088FA90, code = "83 EC 68 55 56 57 8B FA
 # (0x007D3350), type 1 (+0x14), place and normal; source (+0x48) the dynamic scene above 10 m/s, else
 # none. The frame's time divides it: one hit hurts more the shorter the frame (a game at 60 frames a
 # second takes 3 times the 20-frame damage of ai_min_frame_time per contact step).
-collision-damage = { address = 0x0088F700, code = "83 EC 5C 53 55 56 8B 74 24 6C" }   # sub esp,0x5c; push ebx/ebp/esi; mov esi,[esp+0x6c]
+collision-damage = { address = 0x0088F700, code = "83 EC 5C 53 55 56 8B 74 24 6C" }   # sub esp,0x5c; push ebx/ebp/esi; mov esi,[esp+0x6c]
 ai-clash-coeff = { value = 0x2584, in = "collisions.collision-damage" }       # [memory] console variable entry (float, default 0.01)
 ai-min-frame-time = { value = 0x24A8, in = "collisions.collision-damage" }    # [memory] console variable entry (float, default 0.05)
 # void __fastcall SpaceCollide(space (ecx), void* data (edx), nearCallback), ret 0x4 - calls the
