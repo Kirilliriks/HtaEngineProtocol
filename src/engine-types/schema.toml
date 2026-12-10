@@ -944,10 +944,13 @@ fields = [
     { name = "fullNames", key = "objects.full-names-offset", type = "std::byte", count = 1, note = "std::map<string, string>: an object's name -> its FullName (take its address)" },
     { name = "gameTime", key = "objects.game-time-offset", type = "std::int64_t", note = "milliseconds, advanced by its update" },
     { name = "updating", key = "objects.updating-offset", type = "std::uint8_t", note = "set while its update updates the objects" },
+    { name = "saveMode", key = "objects.save-mode-offset", type = "std::int32_t", note = "1 while a game is saved or loaded: a loaded object keeps its saved id, a part its own gadgets' changes" },
     { name = "removedObjects", key = "objects.removed-objects-offset", type = "std::int32_t*", count = 2, note = "the first and behind the last of the slot indices of the objects removed, not deleted yet" },
 ]
 functions = [
     { name = "DeleteRemovedObjects", key = "objects.delete-removed-objects", returns = "void", parameters = "", note = "the deletion pass: deletes the removed objects (the server's update runs it every frame, a level's load too)" },
+    { name = "BeginSavedObjectsLoad", key = "objects.begin-saved-objects-load", returns = "void", parameters = "", note = "a save's load calls it before its objects' load" },
+    { name = "EndSavedObjectsLoad", key = "objects.end-saved-objects-load", returns = "void", parameters = "", note = "... and this after it" },
 ]
 globals = [
     { name = "Instance", key = "objects.manager-variable", type = "ObjContainer*" },

@@ -283,8 +283,21 @@ object-child-node-is-nil   = 0x15    # a child node -> byte, nonzero: the head
 save-objects = { address = 0x0062ECF0, code = "53 8B 5C 24 08 56 57" }   # push ebx; mov ebx,[esp+8]; push esi/edi
 # manager -> int32: 1 while a game is saved or loaded (the [hooks] save-game sets it): objects write
 # and read their "ObjectId" (a loaded object keeps its saved id); otherwise a loaded object gets a
-# new id
+# new id. What else a load does in mode 1 (every reader of the field in EN 1.03): [hooks] vehicle-set-part puts
+# none of the vehicle's gadgets on the part entering a slot (a saved part has them in its own fields already);
+# the parts' load of a ComplexPhysicObj (0x006C1050) and of a CompoundGun / CompoundVehiclePart (0x006F8130, function
+# table +0xAC) leaves a slot the XML does not name empty (otherwise the prototype's part is made for it); [hooks]
+# repository-load-from-xml refuses an item its saved place does not take ("couldn't add ... out of space", otherwise
+# the first free place); ComplexPhysicObj's function table +0x1B8 (0x006C41C0, the parts' model and load points)
+# skips 0x0061A110 (each of its bodies' 0x00600770); a Barricade's load skips its roll ([barricade]); Boss02's and
+# Boss03's setup / activation skip a step. The others are saves (they write more in mode 1) and the level's load
+# (0x0060CDE0). Obj::Clone (0x0068D5E0) saves and loads its copy with 0 and sets the value back after.
 save-mode-offset = { value = 0x98, in = "hooks.save-game" }
+# void __thiscall ObjContainer::BeginSavedObjectsLoad() / EndSavedObjectsLoad(): +1 / -1 on the manager's +0xC4, a
+# count of saved objects' loads running (?). The level's load (0x0060CDE0) calls them around its "Object" nodes'
+# dynamic-scene-load-object while save-mode-offset is 1; no reader of the count was found.
+begin-saved-objects-load = { address = 0x0062D280, code = "83 81 C4 00 00 00 01" }   # add dword ptr [ecx+0xc4],1
+end-saved-objects-load   = { address = 0x0062D290, code = "83 81 C4 00 00 00 FF" }   # add dword ptr [ecx+0xc4],-1
 # The dynamic scene (DynamicScene.cpp, "DynamicScene.xml" of a level, currentmap.xml of a save):
 # int __thiscall LoadObject(XmlFile* file, const XmlNode* node, const std::vector<int>* classes),
 # ret 0xC - one "Object" node: its "Prototype" (get-prototype-id; unknown: logged, -1), a class

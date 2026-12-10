@@ -127,6 +127,8 @@ namespace EngineTypes
         ResourceManager_IsKindOf,
         ResourceManager_Instance,
         ObjContainer_DeleteRemovedObjects,
+        ObjContainer_BeginSavedObjectsLoad,
+        ObjContainer_EndSavedObjectsLoad,
         ObjContainer_Instance,
         MemoryManager_Instance,
         String_Assign,

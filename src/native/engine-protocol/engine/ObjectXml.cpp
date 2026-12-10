@@ -6,6 +6,7 @@
 #include "core/MemoryManager.h"
 #include "truxx/Server/DynamicScene.h"
 #include "truxx/Server/Objects/Base/Obj.h"
+#include "truxx/Server/Objects/Base/ObjContainer.h"
 #include "truxx/engine/cmn/XmlFile.h"
 #include "truxx/engine/cmn/XmlNode.h"
 #include "truxx/engine/ui/Wnd.h"
@@ -249,8 +250,14 @@ namespace Engine
             Log::Write("object xml: the game made no XML file or node");
             return std::nullopt;
         }
+        // in save mode 0, as Obj::Clone writes its copy: a game's save in progress has 1, in which the objects also
+        // write their ids, and a load as saved would give the new objects those ids
+        hta::ObjContainer* const objects = hta::ObjContainer::Instance();
+        const std::int32_t saveMode = objects->saveMode;
+        objects->saveMode = 0;
         ClearSavedFlags();
         hta::Obj::At(object)->SaveToXml(file.Get(), node.Get());
+        objects->saveMode = saveMode;
         return WriteText(file.Get(), node.Get());
     }
 
@@ -301,7 +308,7 @@ namespace Engine
         return true;
     }
 
-    std::int32_t ObjectXml::Load(std::string_view text, const char* name)
+    std::int32_t ObjectXml::Load(std::string_view text, const char* name, bool asSaved)
     {
         if (!IsAvailable())
         {
@@ -333,16 +340,33 @@ namespace Engine
             Log::Write("object xml: no dynamic scene (no level)");
             return -1;
         }
+        // a save's load (the level's, 0x0060CDE0) loads its objects in save mode 1 with the saved objects' load count
+        // raised, and finishes them before the mode goes back
+        hta::ObjContainer* const objects = hta::ObjContainer::Instance();
+        const std::int32_t saveMode = objects->saveMode;
+        if (asSaved)
+        {
+            objects->saveMode = 1;
+            objects->BeginSavedObjectsLoad();
+        }
         // an empty std::vector<int> of classes (all zero): any class
         const std::array<std::uintptr_t, 4> anyClass{};
         const std::int32_t objectId = scene->LoadObject(file.Get(), cursor.Get(), anyClass.data());
+        if (asSaved)
+        {
+            objects->EndSavedObjectsLoad();
+        }
         const std::uintptr_t object = objectId >= 0 ? ObjContainerHooks::FindObject(objectId) : 0;
+        if (object != 0)
+        {
+            Finish(object);
+        }
+        objects->saveMode = saveMode;
         if (object == 0)
         {
             Log::Write("object xml: the game made no object of the text");
             return -1;
         }
-        Finish(object);
         return objectId;
     }
 }

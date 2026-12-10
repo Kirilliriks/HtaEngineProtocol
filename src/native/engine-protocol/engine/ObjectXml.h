@@ -29,7 +29,10 @@ namespace Engine
         static std::optional<std::string> Save(std::uintptr_t object);
         // A new object from such text (its first "Object" element), named name (null: as the text
         // names it): its id, -1 when none was made (logged). Game thread.
-        static std::int32_t Load(std::string_view text, const char* name);
+        // asSaved: as a save's load makes it (the objects manager's save mode 1 and its saved objects' load count
+        // around it): what the text holds and nothing more - a part keeps the gadgets' changes its own fields carry,
+        // a slot the text leaves empty stays empty; the "ObjectId" a text written in a save's mode names is kept.
+        static std::int32_t Load(std::string_view text, const char* name, bool asSaved = false);
 
         // A window's game data as the game's save writes it, under a "GUI" element: the window's own
         // GameDataSave (e.g. the journal's lists), as text; nothing when it cannot be written (logged).

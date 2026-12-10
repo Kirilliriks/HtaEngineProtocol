@@ -20,7 +20,8 @@ namespace hta
     {
         std::byte unknown0[0x34];
         std::byte objectTable;  // 0x34 objects.table-offset (ObjContainer): its objects by id: a SlotTable (take its address)
-        std::byte unknown35[0x67];
+        std::byte unknown35[0x63];
+        std::int32_t saveMode;  // 0x98 objects.save-mode-offset (ObjContainer): 1 while a game is saved or loaded: a loaded object keeps its saved id, a part its own gadgets' changes
         std::byte fullNames;  // 0x9C objects.full-names-offset (ObjContainer): std::map<string, string>: an object's name -> its FullName (take its address)
         std::byte unknown9D[0x13];
         std::int64_t gameTime;  // 0xB0 objects.game-time-offset (ObjContainer): milliseconds, advanced by its update
@@ -38,12 +39,17 @@ namespace hta
 
         // objects.delete-removed-objects (ObjContainer), at the running build's address: the deletion pass: deletes the removed objects (the server's update runs it every frame, a level's load too)
         void DeleteRemovedObjects() { EngineTypes::FunctionAt<void(__thiscall*)(ObjContainer*)>(EngineTypes::Address::ObjContainer_DeleteRemovedObjects)(this); }
+        // objects.begin-saved-objects-load (ObjContainer), at the running build's address: a save's load calls it before its objects' load
+        void BeginSavedObjectsLoad() { EngineTypes::FunctionAt<void(__thiscall*)(ObjContainer*)>(EngineTypes::Address::ObjContainer_BeginSavedObjectsLoad)(this); }
+        // objects.end-saved-objects-load (ObjContainer), at the running build's address: ... and this after it
+        void EndSavedObjectsLoad() { EngineTypes::FunctionAt<void(__thiscall*)(ObjContainer*)>(EngineTypes::Address::ObjContainer_EndSavedObjectsLoad)(this); }
         // objects.manager-variable, the global at the running build's address
         static ObjContainer*& Instance() { return EngineTypes::GlobalAt<ObjContainer*>(EngineTypes::Address::ObjContainer_Instance); }
     };
 #pragma pack(pop)
 
     static_assert(offsetof(ObjContainer, objectTable) == 0x34);
+    static_assert(offsetof(ObjContainer, saveMode) == 0x98);
     static_assert(offsetof(ObjContainer, fullNames) == 0x9C);
     static_assert(offsetof(ObjContainer, gameTime) == 0xB0);
     static_assert(offsetof(ObjContainer, removedObjects) == 0x110);

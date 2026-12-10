@@ -3959,6 +3959,12 @@ typedef struct EngineProtocolApi
      * rate) carry its vehicle's gadgets, and so does its save. Taken off, the part is as it would be on no vehicle;
      * put on again, as it was. Nonzero: done; zero: not a vehicle, or no such object. Game thread. (since API 1.57) */
     int32_t(ENGINE_PROTOCOL_CALL* ApplyVehicleGadgetsToPart)(void* vehicle, int32_t partObjectId, int32_t on);
+    /* LoadObjectXml as a save's load makes the object: in the objects manager's save mode, so it holds what the text
+     * holds and nothing more - a part keeps the gadgets' changes its own fields carry (outside a save's load the game
+     * puts the vehicle's gadgets on each part again), a slot the text leaves empty stays empty, a trunk item its saved
+     * place does not take is left out (logged). For an object the game wrote (SaveObjectXml) to be made again as it
+     * was. Game thread, in a level. (since API 1.57) */
+    int32_t(ENGINE_PROTOCOL_CALL* LoadSavedObjectXml)(const char* text, int32_t length, const char* name);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */

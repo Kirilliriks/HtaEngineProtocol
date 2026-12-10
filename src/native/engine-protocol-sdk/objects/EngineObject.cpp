@@ -111,6 +111,12 @@ int EngineObject::LoadXml(std::string_view text, const std::optional<std::string
                                                   name ? name->c_str() : nullptr);
 }
 
+int EngineObject::LoadSavedXml(std::string_view text, const std::optional<std::string>& name)
+{
+    return EngineProtocol::GetApi().LoadSavedObjectXml(text.data(), static_cast<std::int32_t>(text.size()),
+                                                       name ? name->c_str() : nullptr);
+}
+
 bool EngineObject::RemoveFromRepository()
 {
     return EngineProtocol::GetApi().RemoveRepositoryObject(GetId()) != 0;

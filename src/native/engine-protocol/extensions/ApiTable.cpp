@@ -1295,6 +1295,13 @@ namespace
                    : -1;
     }
 
+    std::int32_t ENGINE_PROTOCOL_CALL LoadSavedObjectXml(const char* text, std::int32_t length, const char* name)
+    {
+        return text != nullptr && length > 0
+                   ? Engine::ObjectXml::Load(std::string_view(text, static_cast<std::size_t>(length)), name, true)
+                   : -1;
+    }
+
     std::int32_t ENGINE_PROTOCOL_CALL RestoreObjectAsSold(std::int32_t objectId)
     {
         return Engine::WorkshopHooks::RestoreAsSold(Engine::ObjContainerHooks::FindObject(objectId)) ? 1 : 0;
@@ -2532,6 +2539,7 @@ const EngineProtocolApi& ApiTable::Build(const Protocol& gameData, std::string_v
     api.HoldBossLoad = &HoldBossLoad;
     api.RunVehicleContact = &RunVehicleContact;
     api.ApplyVehicleGadgetsToPart = &ApplyVehicleGadgetsToPart;
+    api.LoadSavedObjectXml = &LoadSavedObjectXml;
     api.SetCinematicLineSkip = &SetCinematicLineSkip;
     api.SetCinematicEndHeld = &SetCinematicEndHeld;
     api.SetDynamicQuestLogicDisabled = &SetDynamicQuestLogicDisabled;

@@ -114,6 +114,10 @@ public:
     // A new object from such text, as the save's load makes one (a new id, where the text puts it),
     // named name (nothing: as the text names it); -1 when none was made.
     static int LoadXml(std::string_view text, const std::optional<std::string>& name = std::nullopt);
+    // ... as a save's load makes it again: what the text holds and nothing more (a part keeps the gadgets' changes its
+    // own fields carry, which LoadXml puts on again, a slot the text leaves empty stays empty). For an object made
+    // again as it was written, e.g. a truck with its guns.
+    static int LoadSavedXml(std::string_view text, const std::optional<std::string>& name = std::nullopt);
 
     // Takes it out of the repository it lies in and removes it from the game, as a workshop
     // drops its objects; false when it lies in none.

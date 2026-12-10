@@ -332,6 +332,7 @@ namespace EngineTypes
         {"objects", "full-names-offset", 0x9C},  // ObjContainer::fullNames
         {"objects", "game-time-offset", 0xB0},  // ObjContainer::gameTime
         {"objects", "updating-offset", 0x11D},  // ObjContainer::updating
+        {"objects", "save-mode-offset", 0x98},  // ObjContainer::saveMode
         {"objects", "removed-objects-offset", 0x110},  // ObjContainer::removedObjects
         {"objects", "table-slots-offset", 0x4},  // SlotTable::slots
         {"objects", "table-first-in-use", 0x24},  // SlotTable::firstInUse
@@ -854,6 +855,8 @@ namespace EngineTypes
         {"prototypes", "resource-is-kind-of", true},  // Address::ResourceManager_IsKindOf
         {"prototypes", "resource-manager-variable", false},  // Address::ResourceManager_Instance
         {"objects", "delete-removed-objects", true},  // Address::ObjContainer_DeleteRemovedObjects
+        {"objects", "begin-saved-objects-load", true},  // Address::ObjContainer_BeginSavedObjectsLoad
+        {"objects", "end-saved-objects-load", true},  // Address::ObjContainer_EndSavedObjectsLoad
         {"objects", "manager-variable", false},  // Address::ObjContainer_Instance
         {"memory", "manager-variable", false},  // Address::MemoryManager_Instance
         {"string", "assign", true},  // Address::String_Assign
@@ -942,5 +945,5 @@ namespace EngineTypes
     };
     const std::size_t addressCount = static_cast<std::size_t>(Address::Count);
     static_assert(sizeof(addressEntries) / sizeof(addressEntries[0]) == addressCount);
-    std::uintptr_t addresses[198] = {};
+    std::uintptr_t addresses[200] = {};
 }
