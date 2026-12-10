@@ -27,6 +27,9 @@ namespace hta
         Gadget& operator=(const Gadget&) = delete;
 
         static Gadget* At(std::uintptr_t address) { return reinterpret_cast<Gadget*>(address); }
+
+        // gadget.apply-to-part (Gadget), at the running build's address: its change of one part of its vehicle put on (1) or taken off (0), as the vehicle's SetPart does for a part entering or leaving a slot
+        void ApplyToPart(Obj* part, std::int32_t on) { EngineTypes::FunctionAt<void(__thiscall*)(Gadget*, Obj*, std::int32_t)>(EngineTypes::Address::Gadget_ApplyToPart)(this, part, on); }
     };
 #pragma pack(pop)
 

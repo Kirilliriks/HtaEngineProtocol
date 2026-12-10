@@ -205,6 +205,7 @@ namespace EngineTypes
         Message_GetSender,
         WeatherManager_SetWeather,
         WeatherManager_Apply,
+        Gadget_ApplyToPart,
         StdVector_FreeInts,
         FuelBlock_AddToProperty,
         ReplyLine_HoverColor,

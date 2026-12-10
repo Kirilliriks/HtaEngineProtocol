@@ -36,7 +36,7 @@ extern "C" {
 
 #define ENGINE_PROTOCOL_CALL __cdecl
 #define ENGINE_PROTOCOL_API_VERSION_MAJOR 1
-#define ENGINE_PROTOCOL_API_VERSION_MINOR 56
+#define ENGINE_PROTOCOL_API_VERSION_MINOR 57
 
 /* ---- events -------------------------------------------------------------------------------- */
 
@@ -3954,6 +3954,11 @@ typedef struct EngineProtocolApi
      * it. For a contact another game's physics met. Nonzero: run; zero: no such vehicles or parts, or a vehicle without
      * its physics body. Game thread. (since API 1.56) */
     int32_t(ENGINE_PROTOCOL_CALL* RunVehicleContact)(const EngineProtocolVehicleContact* contact);
+    /* Each of vehicle's cabin gadgets' change of the object partObjectId put on (on nonzero) or taken off (zero), as
+     * the vehicle's SetPart does for a part entering or leaving one of its slots: a part's own fields (a gun's fire
+     * rate) carry its vehicle's gadgets, and so does its save. Taken off, the part is as it would be on no vehicle;
+     * put on again, as it was. Nonzero: done; zero: not a vehicle, or no such object. Game thread. (since API 1.57) */
+    int32_t(ENGINE_PROTOCOL_CALL* ApplyVehicleGadgetsToPart)(void* vehicle, int32_t partObjectId, int32_t on);
 } EngineProtocolApi;
 
 /* ---- what an extension exports ----------------------------------------------------------- */

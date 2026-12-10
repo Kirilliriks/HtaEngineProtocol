@@ -298,6 +298,14 @@ public:
     bool MoveSlotPart(const std::string& slotName, EngineVehicle& to, const std::string& toSlotName);
     // Its cabin's gadgets: slot -> object id (the cabin's numbered gadget slots, which no part slot names).
     std::map<std::int32_t, std::int32_t> GetGadgets() const;
+    // Its gadgets' changes of part put on (on) or taken off, as the vehicle's SetPart does for a part entering or
+    // leaving one of its slots: a part's own fields (a gun's fire rate) carry its truck's gadgets, and so does its
+    // SaveXml. False: no such object.
+    bool ApplyGadgetsToPart(const EngineObject& part, bool on) const
+    {
+        return EngineProtocol::GetApi().ApplyVehicleGadgetsToPart(const_cast<EngineVehicle*>(this), part.GetId(),
+                                                                  on ? 1 : 0) != 0;
+    }
     // A gadget slot's window gives its gadget to the repository (null: to none, it lies loose): its object id; nothing
     // when the slot holds none or the repository has no room (then it stays).
     std::optional<std::int32_t> TakeGadget(std::int32_t slot, EngineRepository* repository);

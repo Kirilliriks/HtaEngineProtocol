@@ -1658,6 +1658,12 @@ namespace
         return contact != nullptr && Engine::VehicleHooks::RunContact(*contact) ? 1 : 0;
     }
 
+    std::int32_t ENGINE_PROTOCOL_CALL ApplyVehicleGadgetsToPart(void* vehicle, std::int32_t partObjectId, std::int32_t on)
+    {
+        return Engine::Inventory::ApplyGadgetsToPart(reinterpret_cast<std::uintptr_t>(vehicle), partObjectId, on != 0) ? 1
+                                                                                                                         : 0;
+    }
+
     std::int32_t ENGINE_PROTOCOL_CALL SetObjectDead(std::int32_t objectId)
     {
         const std::uintptr_t object = objectId >= 0 ? Engine::ObjContainerHooks::FindObject(objectId) : 0;
@@ -2525,6 +2531,7 @@ const EngineProtocolApi& ApiTable::Build(const Protocol& gameData, std::string_v
     api.SetObjectDead = &SetObjectDead;
     api.HoldBossLoad = &HoldBossLoad;
     api.RunVehicleContact = &RunVehicleContact;
+    api.ApplyVehicleGadgetsToPart = &ApplyVehicleGadgetsToPart;
     api.SetCinematicLineSkip = &SetCinematicLineSkip;
     api.SetCinematicEndHeld = &SetCinematicEndHeld;
     api.SetDynamicQuestLogicDisabled = &SetDynamicQuestLogicDisabled;

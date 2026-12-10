@@ -82,6 +82,16 @@ bool EngineGun::IsRecharging() const
     return Game(*this).chargeState == 1;
 }
 
+float EngineGun::GetRechargedSeconds() const
+{
+    return Game(*this).rechargingTime;
+}
+
+void EngineGun::SetRechargedSeconds(float seconds)
+{
+    Game(*this).rechargingTime = std::max(seconds, 0.0f);
+}
+
 bool EngineGun::Reload()
 {
     return EngineProtocol::GetApi().ReloadGun(this) != 0;

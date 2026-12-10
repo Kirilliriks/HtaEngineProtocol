@@ -1005,6 +1005,22 @@ namespace Engine
         return count;
     }
 
+    bool Inventory::ApplyGadgetsToPart(std::uintptr_t vehicle, std::int32_t partObjectId, bool on)
+    {
+        const std::uintptr_t part = partObjectId >= 0 ? ObjContainerHooks::FindObject(partObjectId) : 0;
+        if (vehicle == 0 || part == 0 || !EngineObject::At(vehicle)->IsKindOf(EngineClasses::Vehicle))
+        {
+            return false;
+        }
+        hta::ForEachNode(hta::Vehicle::At(vehicle)->gadgetsHead, hta::MaximumParts, [&](const hta::GadgetNode& node) {
+            if (node.object != nullptr)
+            {
+                node.object->ApplyToPart(hta::Obj::At(part), on ? 1 : 0);
+            }
+        });
+        return true;
+    }
+
     std::int32_t Inventory::TakeGadget(std::uintptr_t vehicle, std::int32_t slot, std::uintptr_t repository)
     {
         hta::Gadget* const gadget =

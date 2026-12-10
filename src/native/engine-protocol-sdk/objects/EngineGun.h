@@ -57,6 +57,10 @@ public:
 
     // Recharging: no shot until its recharging time has passed, then the charge fills from the pool.
     bool IsRecharging() const;
+    // While it recharges, the seconds recharged so far (its save's CurrentReChargingTime): it is ready once they pass
+    // its recharging time. Set: another game's progress of the same recharge taken over.
+    float GetRechargedSeconds() const;
+    void SetRechargedSeconds(float seconds);
 
     // Reloads it as the player's reload key does (the engine's own: it starts recharging unless
     // its charge is full, it recharges already or its pool is empty), without GunReloadEvent.

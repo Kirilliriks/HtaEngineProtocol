@@ -1930,6 +1930,9 @@ base = "Obj"
 fields = [
     { name = "slot", key = "gadget.slot", type = "std::int32_t", note = "its slot of its vehicle's cabin, -1: none" },
 ]
+functions = [
+    { name = "ApplyToPart", key = "gadget.apply-to-part", returns = "void", parameters = "Obj* part, std::int32_t on", note = "its change of one part of its vehicle put on (1) or taken off (0), as the vehicle's SetPart does for a part entering or leaving a slot" },
+]
 
 [[class]]
 name = "CompoundGunNode"

@@ -116,6 +116,10 @@ namespace Engine
         // how many (-1: not a vehicle).
         static std::int32_t GetGadgets(std::uintptr_t vehicle, std::int32_t* slots, std::int32_t* objectIds,
                                        std::int32_t capacity);
+        // The cabin's gadgets' changes of the object partObjectId put on or taken off, as the vehicle's SetPart does
+        // for a part entering (on) or leaving (off) one of its slots: each gadget's [gadget] apply-to-part. False: not
+        // a vehicle, or no such object.
+        static bool ApplyGadgetsToPart(std::uintptr_t vehicle, std::int32_t partObjectId, bool on);
         // A gadget slot's window gives its gadget, as GadgetWnd's GiveItem does (the vehicle's RemoveChild, the
         // gadget's slot -1), to the repository's first free place (0: to none, it lies loose). Its object id; -1
         // (logged) when the slot holds none or the repository has no room (then it is back in its slot).

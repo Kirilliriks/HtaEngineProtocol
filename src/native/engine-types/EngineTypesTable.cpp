@@ -932,6 +932,7 @@ namespace EngineTypes
         {"radio", "message-sender", true},  // Address::Message_GetSender
         {"weather", "set-weather", true},  // Address::WeatherManager_SetWeather
         {"hooks", "weather-apply", true},  // Address::WeatherManager_Apply
+        {"gadget", "apply-to-part", true},  // Address::Gadget_ApplyToPart
         {"inventory-ui", "free-id-vector", true},  // Address::StdVector_FreeInts
         {"chassis", "add-to-property", true},  // Address::FuelBlock_AddToProperty
         {"dialogs", "reply-line-hover-color", false},  // Address::ReplyLine_HoverColor
@@ -941,5 +942,5 @@ namespace EngineTypes
     };
     const std::size_t addressCount = static_cast<std::size_t>(Address::Count);
     static_assert(sizeof(addressEntries) / sizeof(addressEntries[0]) == addressCount);
-    std::uintptr_t addresses[197] = {};
+    std::uintptr_t addresses[198] = {};
 }

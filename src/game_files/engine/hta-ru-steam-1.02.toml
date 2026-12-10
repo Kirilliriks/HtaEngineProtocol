@@ -5073,6 +5073,13 @@ remove-item = { address = 0x004AC950, code = "53 56 57 8B 7C 24 10" }
 # or lying in a repository.
 [gadget]
 slot = { value = 0xC0, in = "vehicle.add-gadget" }   # int32: its slot of its vehicle's cabin, -1: none
+# void __thiscall Gadget::ApplyToPart(VehiclePart* part, int on) (ret 8): the gadget's change of one part of its
+# vehicle, put on (on 1) or taken off (on 0): its prototype (function table +0x4C) applies each of its modifications
+# that fits the part's kind (0x006DCE40, which logs "could not apply gadget" when one fails; e.g. a gun's fire rate).
+# [hooks] vehicle-set-part calls it for each of the vehicle's gadgets with 0 on the part leaving a slot and with 1 on
+# the part entering it (not while a save loads: the objects manager's +0x98 is 1 then), so a part's own fields carry
+# its vehicle's gadgets, and so does what its SaveXml writes; [vehicle] add-gadget applies a new gadget to every part.
+apply-to-part = { address = 0x006DD0B0, code = "8B 44 24 08 8B 54 24 04 50 8B 01 52" }   # mov eax,[esp+8]; mov edx,[esp+4]; push eax; mov eax,[ecx]; push edx
 
 # A Modifier (Modifier.cpp, entries of 0x38 bytes): a queued change of an object's property, made by Lua
 # obj:AddModifier(property, modification) and by the hits ([objects] damage, [hooks] vehicle-damage). An object keeps
